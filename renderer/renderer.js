@@ -2858,7 +2858,7 @@ function renderRuntimeInfo(info) {
     }
 
     if (info.gpuSilent) {
-        html += `<div class="runtime-warn">Your GPU was detected, but sd-server only sees a CPU device. This usually means a runtime library is missing (below). Download missing files, then press <b>Check</b> again.</div>`;
+        html += `<div class="runtime-warn">Your GPU was detected, but sd-server only sees a CPU device. This usually means a runtime library is missing (below). Download or install the missing files below, then press <b>Check</b> again.</div>`;
     }
 
     const deps = info.deps && info.deps.deps ? info.deps.deps : [];
@@ -2871,6 +2871,8 @@ function renderRuntimeInfo(info) {
             const files = (d.missingFiles || []).map((f) => `<code>${esc(f)}</code>`).join(', ');
             html += `<div class="runtime-line"><span class="runtime-label">${esc(d.label)}</span> ${badge}</div>`;
             if (files) html += `<div class="runtime-files">${files}</div>`;
+            const hints = (d.missing || []).filter((m) => m.installHint).map((m) => `<code>${esc(m.installHint)}</code>`);
+            if (hints.length) html += `<div class="runtime-files">${hints.join('<br>')}</div>`;
             html += `<div class="runtime-desc">${esc(d.description)}</div>`;
             if (d.fixable) {
                 html += `<button class="btn btn-sm" data-runtime-fix="${esc(d.id)}">Download &amp; fix</button>`;

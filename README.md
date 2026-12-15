@@ -94,7 +94,7 @@ The **Settings → Runtime & GPU** card tells you what your machine can actually
 - **Devices** — what `sd-server --list-devices` reports, i.e. whether generation will actually use the GPU.
 - **Runtime files** — the app scans the PE imports of every `.exe`/`.dll` next to the server and reports libraries that are missing on the machine.
 
-If a real GPU is present but `sd-server` only sees a CPU device (a missing CUDA/Vulkan runtime), the card shows a warning and a **Download missing** button. For CUDA builds it fetches the matching CUDA runtime (`cudart64_12.dll`, `cublas64_12.dll`, `cublasLt64_12.dll`, ...) from NVIDIA's official redist archive and places them next to the server binary, then re-checks. The detection is cross-platform (Windows / Linux / macOS); automatic downloads currently cover the CUDA runtime on Windows.
+If a real GPU is present but `sd-server` only sees a CPU device (a missing CUDA/Vulkan runtime), the card shows a warning and a **Download missing** button. For CUDA builds it fetches the matching CUDA runtime (`cudart64_12.dll`, `cublas64_12.dll`, `cublasLt64_12.dll`, ...) from NVIDIA's official redist archive and places them next to the server binary, then re-checks. The detection is cross-platform (Windows / Linux / macOS); automatic downloads cover the CUDA runtime on Windows and missing backend-bundled libraries on Linux/macOS (downloaded from the official stable-diffusion.cpp release). Missing *system* libraries (Vulkan loader, drivers) show the distro install command instead.
 
 ## Config file
 

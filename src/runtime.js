@@ -19,6 +19,8 @@ const path = require('path');
 const os = require('os');
 const { execFileSync, spawn } = require('child_process');
 const { downloadFile, extractZip, findServerExecutable } = require('./backend');
+const AdmZip = require('adm-zip');
+const releases = require('./releases');
 
 // ---------------------------------------------------------------------------
 // Platform
@@ -232,6 +234,13 @@ function inferVariant(backendDir) {
     if (has([/ggml-metal\.(dll|so|dylib)$/i, /ggml-metal\.metal$/i])) {
         return { variant: 'metal', label: 'Metal build (macOS)' };
     }
+    // Fall back to the folder name (e.g. a Vulkan backend whose
+    // libggml-vulkan.so itself is the missing file).
+    const hay = String(backendDir).toLowerCase();
+    if (hay.includes('vulkan')) return { variant: 'vulkan', label: 'Vulkan build' };
+    if (hay.includes('cuda')) return { variant: 'cuda', label: 'CUDA build' };
+    if (hay.includes('rocm') || hay.includes('hip')) return { variant: 'rocm', label: 'ROCm build' };
+    if (hay.includes('metal')) return { variant: 'metal', label: 'Metal build (macOS)' };
     return { variant: 'cpu', label: 'CPU-only build' };
 }
 
@@ -425,9 +434,25 @@ const DEP_GROUP_META = {
     },
     'vulkan-runtime': {
         id: 'vulkan-runtime',
-        label: 'Vulkan runtime',
+        label: 'Vulkan loader',
         description:
-            'The Vulkan loader (vulkan-1.dll). Normally ships with the graphics driver on Windows 10/11. Update your GPU driver to install it.',
+            'The Vulkan loader (libvulkan.so.1 on Linux, vulkan-1.dll on Windows). Normally ships with the graphics driver — install the package/command shown below or update your GPU driver.',
+        fixable: false,
+        download: false,
+    },
+    'backend-libs': {
+        id: 'backend-libs',
+        label: 'Backend libraries',
+        description:
+            'Shared libraries bundled with the stable-diffusion.cpp release that are missing next to sd-server. The app can download them from the official release.',
+        fixable: true,
+        download: true,
+    },
+    'system-libs': {
+        id: 'system-libs',
+        label: 'System libraries',
+        description:
+            'System libraries sd-server needs. Install the package providing each library (command shown below), then press Check again.',
         fixable: false,
         download: false,
     },
@@ -505,42 +530,142 @@ function checkDependenciesWindows(backendDir) {
     return { ok: allMissing.length === 0, deps, missingFiles: allMissing };
 }
 
+function detectPackageManager() {
+    if (process.platform === 'darwin') return 'brew';
+    try {
+        const fields = {};
+        for (const line of fs.readFileSync('/etc/os-release', 'utf8').split(/\r?\n/)) {
+            const m = /^([A-Z_]+)="?([^"\n]*)"?$/.exec(line.trim());
+            if (m) fields[m[1]] = m[2];
+        }
+        const hay = `${fields.ID || ''} ${fields.ID_LIKE || ''}`.toLowerCase();
+        if (/fedora|rhel|centos|rocky|alma/.test(hay)) return 'dnf';
+        if (/debian|ubuntu/.test(hay)) return 'apt';
+        if (/arch/.test(hay)) return 'pacman';
+        if (/suse/.test(hay)) return 'zypper';
+        if (/alpine/.test(hay)) return 'apk';
+    } catch {}
+    return '';
+}
+
+// System package providing a well-known shared library, per package manager.
+const SYSTEM_LIB_PACKAGES = {
+    'libvulkan.so.1': { dnf: 'vulkan-loader', apt: 'libvulkan1', pacman: 'vulkan-icd-loader', zypper: 'libvulkan1', apk: 'vulkan-loader' },
+    'libGL.so.1': { dnf: 'mesa-libGL', apt: 'libgl1', pacman: 'mesa', zypper: 'libgl1', apk: 'mesa' },
+    'libEGL.so.1': { dnf: 'mesa-libEGL', apt: 'libegl1', pacman: 'mesa', zypper: 'libegl1', apk: 'mesa' },
+    'libX11.so.6': { dnf: 'libX11', apt: 'libx11-6', pacman: 'libx11', zypper: 'libX11-6', apk: 'libX11' },
+    'libxcb.so.1': { dnf: 'libxcb', apt: 'libxcb1', pacman: 'libxcb', zypper: 'libxcb1', apk: 'libxcb' },
+    'libstdc++.so.6': { dnf: 'libstdc++', apt: 'libstdc++6', pacman: 'gcc-libs', zypper: 'libstdc++6', apk: 'libstdc++' },
+    'libgcc_s.so.1': { dnf: 'libgcc', apt: 'libgcc-s1', pacman: 'gcc-libs', zypper: 'libgcc6', apk: 'libgcc' },
+    'libgomp.so.1': { dnf: 'libgomp', apt: 'libgomp1', pacman: 'gcc-libs', zypper: 'libgomp1', apk: 'libgomp' },
+    'libzstd.so.1': { dnf: 'zstd-libs', apt: 'libzstd1', pacman: 'zstd', zypper: 'libzstd1', apk: 'zstd-libs' },
+    'liblzma.so.5': { dnf: 'xz-libs', apt: 'liblzma5', pacman: 'xz', zypper: 'liblzma5', apk: 'xz-libs' },
+    'libcurl.so.4': { dnf: 'libcurl', apt: 'libcurl4', pacman: 'curl', zypper: 'libcurl4', apk: 'curl' },
+    'libpng16.so.16': { dnf: 'libpng', apt: 'libpng16-16', pacman: 'libpng', zypper: 'libpng16-16', apk: 'libpng' },
+};
+
+function installHintForLib(name, pkgManager) {
+    if (name === 'libcuda.so.1') {
+        return 'Install the NVIDIA proprietary graphics driver (it provides libcuda.so.1).';
+    }
+    const pkgs = SYSTEM_LIB_PACKAGES[name];
+    if (!pkgs || !pkgManager) return '';
+    const pkg = pkgs[pkgManager];
+    if (!pkg) return '';
+    if (pkgManager === 'dnf') return `sudo dnf install -y ${pkg}`;
+    if (pkgManager === 'apt') return `sudo apt install ${pkg}`;
+    if (pkgManager === 'pacman') return `sudo pacman -S ${pkg}`;
+    if (pkgManager === 'zypper') return `sudo zypper install ${pkg}`;
+    if (pkgManager === 'apk') return `sudo apk add ${pkg}`;
+    if (pkgManager === 'brew') return `brew install ${pkg}`;
+    return '';
+}
+
+function categorizePosixLib(name) {
+    const lower = String(name || '').toLowerCase();
+    if (/^lib(ggml|stable-diffusion|sharpyuv|webp|webm)/.test(lower)) return 'backend-libs';
+    if (/^libvulkan/.test(lower)) return 'vulkan-runtime';
+    if (/librocblas|hipblas|rocblas|libamd|libcblas|libhip/.test(lower)) return 'rocm-runtime';
+    return 'system-libs';
+}
+
+function parsePosixLddOutput(out, binName) {
+    const missing = [];
+    for (const line of String(out || '').split(/\r?\n/)) {
+        if (!/not found/i.test(line)) continue;
+        const nm = /([^\s=>]+\.(?:so(?:\.\d+)*|dylib))/.exec(line);
+        if (nm) missing.push({ name: path.basename(nm[1]), referencedBy: [binName] });
+    }
+    return missing;
+}
+
+// Modules sd-server dlopen()s at startup, so `ldd sd-server` alone cannot
+// see them missing (e.g. libggml-vulkan.so and its libvulkan.so.1 dep).
+function expectedBackendModules(backendDir) {
+    if (process.platform === 'darwin') return ['libstable-diffusion.dylib', 'libggml.dylib'];
+    const mods = ['libstable-diffusion.so', 'libggml.so'];
+    const hay = String(backendDir || '').toLowerCase();
+    if (hay.includes('vulkan')) mods.push('libggml-vulkan.so');
+    else if (hay.includes('cuda')) mods.push('libggml-cuda.so');
+    else if (hay.includes('rocm') || hay.includes('hip')) mods.push('libggml-hip.so');
+    return mods;
+}
+
 function checkDependenciesPosix(backendDir) {
     if (!backendDir || !fs.existsSync(backendDir)) return { ok: true, deps: [], missingFiles: [] };
     const exes = findServerExecutable(backendDir);
     if (!exes.length) return { ok: true, deps: [], missingFiles: [] };
-    const tool = process.platform === 'darwin' ? 'otool' : 'ldd';
-    let out = '';
+    const isMac = process.platform === 'darwin';
+    const libRe = isMac ? /\.dylib$/ : /\.so(\.\d+)*$/;
+    let libFiles = [];
     try {
-        out = execFileSync(tool, process.platform === 'darwin' ? ['-L', exes[0]] : [exes[0]], {
-            encoding: 'utf8',
-            timeout: 15000,
-        });
-    } catch (e) {
-        out = typeof e.stdout === 'string' ? e.stdout : '';
-    }
-    const missing = [];
-    for (const line of out.split(/\r?\n/)) {
-        if (/not found/i.test(line)) {
-            const nm = /([^\s]+\.so(?:\.\d+)*)/.exec(line);
-            if (nm) missing.push({ name: nm[1], referencedBy: [path.basename(exes[0])] });
-            continue;
+        libFiles = fs.readdirSync(backendDir)
+            .filter((f) => libRe.test(f))
+            .slice(0, 64)
+            .map((f) => path.join(backendDir, f));
+    } catch {}
+    const tool = isMac ? 'otool' : 'ldd';
+    const missingByName = new Map();
+    const addMissing = (name, ref) => {
+        if (!name) return;
+        if (!missingByName.has(name)) missingByName.set(name, { name, referencedBy: [] });
+        const item = missingByName.get(name);
+        if (ref && !item.referencedBy.includes(ref)) item.referencedBy.push(ref);
+    };
+    // Scan the server binary AND every backend library: e.g. the Vulkan
+    // loader (libvulkan.so.1) is a dependency of libggml-vulkan.so, not
+    // of sd-server itself, so scanning only the executable misses it.
+    for (const bin of [exes[0], ...libFiles]) {
+        let out = '';
+        try {
+            out = execFileSync(tool, isMac ? ['-L', bin] : [bin], { encoding: 'utf8', timeout: 15000, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (e) {
+            out = typeof e.stdout === 'string' ? e.stdout : '';
         }
-        const m = /([^\s:]+\.(?:so(?:\.\d+)*|dylib))/.exec(line.trim());
-        if (!m) continue;
-        const lib = m[1];
-        const base = path.basename(lib);
-        if (fs.existsSync(lib)) continue;
-        if (fs.existsSync(path.join(backendDir, base))) continue;
-        if (/(^\/usr|^\/lib|ld-linux|libc\.so|libsystem_)/.test(lib)) continue;
-        missing.push({ name: base, referencedBy: [path.basename(exes[0])] });
+        for (const item of parsePosixLddOutput(out, path.basename(bin))) addMissing(item.name, path.basename(bin));
+        if (isMac) {
+            for (const line of out.split(/\r?\n/)) {
+                const m = /([^\s:]+\.(?:so(?:\.\d+)*|dylib))/.exec(line.trim());
+                if (!m) continue;
+                const lib = m[1];
+                const base = path.basename(lib);
+                if (fs.existsSync(lib)) continue;
+                if (fs.existsSync(path.join(backendDir, base))) continue;
+                if (/(^\/usr|^\/lib|ld-linux|libc\.so|libsystem_)/.test(lib)) continue;
+                addMissing(base, path.basename(bin));
+            }
+        }
     }
+    for (const mod of expectedBackendModules(backendDir)) {
+        if (!fs.existsSync(path.join(backendDir, mod))) addMissing(mod, path.basename(exes[0]));
+    }
+    const pkgManager = detectPackageManager();
     const groups = {};
-    for (const item of missing) {
-        let category = 'other';
-        if (/librocblas|hipblas|rocblas|libamd|libcblas|libhip/.test(item.name)) category = 'rocm-runtime';
+    for (const item of missingByName.values()) {
+        const category = categorizePosixLib(item.name);
         if (!groups[category]) groups[category] = { ...DEP_GROUP_META[category], missing: [] };
-        groups[category].missing.push(item);
+        const hint = installHintForLib(item.name, pkgManager);
+        groups[category].missing.push(hint ? { ...item, installHint: hint } : item);
     }
     const deps = Object.values(groups).map((g) => {
         g.missingFiles = g.missing.map((m) => m.name);
@@ -599,13 +724,112 @@ async function findFileInDirRecursive(dir, filename, depth) {
     return null;
 }
 
+let cachedBackendZip = null;
+
+async function ensureBackendReleaseZip(backendDir, onProgress) {
+    const release = await releases.getLatestRelease();
+    const preferred = releases.preferredAssets(release.assets);
+    const variant = inferVariant(backendDir).variant;
+    const wanted = preferred.filter((a) => {
+        const cls = releases.classifyAsset(a.name);
+        return cls && cls.variant === variant;
+    });
+    const asset = wanted[0] || preferred[0];
+    if (!asset) throw new Error('No stable-diffusion.cpp release asset matches this platform.');
+    if (cachedBackendZip && cachedBackendZip.url === asset.url && fs.existsSync(cachedBackendZip.zipPath)) {
+        return cachedBackendZip.zipPath;
+    }
+    const zipPath = path.join(os.tmpdir(), `sdcpp-backend-${Date.now()}.zip`);
+    if (onProgress) onProgress({ phase: 'backend-download', message: `Downloading ${asset.name}...`, received: 0, total: 0 });
+    await downloadFile(asset.url, zipPath, (p) => {
+        if (onProgress) onProgress({ phase: 'backend-download', message: `Downloading ${asset.name}...`, ...p });
+    });
+    if (cachedBackendZip) {
+        try { fs.rmSync(cachedBackendZip.zipPath, { force: true }); } catch {}
+    }
+    cachedBackendZip = { url: asset.url, zipPath };
+    return zipPath;
+}
+
+function zipEntryIsSymlink(entry) {
+    try {
+        return ((entry.attr >>> 16) & 0o170000) === 0o120000;
+    } catch {
+        return false;
+    }
+}
+
+function extractMissingLibsFromZip(zipPath, backendDir, wantedNames = []) {
+    const zip = new AdmZip(zipPath);
+    const entries = zip.getEntries().filter((e) => !e.isDirectory);
+    const byBase = new Map();
+    for (const e of entries) {
+        const b = path.basename(e.entryName);
+        if (!byBase.has(b)) byBase.set(b, e);
+    }
+    const installed = [];
+    const libRe = /\.so(\.\d+)*$|\.dylib$/;
+    const writeLib = (destName, data) => {
+        const dest = path.join(backendDir, destName);
+        fs.writeFileSync(dest, data);
+        try { fs.chmodSync(dest, 0o755); } catch {}
+        installed.push(destName);
+    };
+    for (const entry of entries) {
+        const base = path.basename(entry.entryName);
+        if (!libRe.test(base)) continue;
+        if (fs.existsSync(path.join(backendDir, base))) continue;
+        if (zipEntryIsSymlink(entry)) {
+            const targetBase = path.basename(String(entry.getData()).trim());
+            const targetEntry = byBase.get(targetBase);
+            if (!targetEntry || zipEntryIsSymlink(targetEntry)) continue;
+            writeLib(base, targetEntry.getData());
+        } else {
+            writeLib(base, entry.getData());
+        }
+    }
+    // Versioned sonames: libggml.so.1 may only exist as libggml.so.1.0.0.
+    for (const name of wantedNames) {
+        if (fs.existsSync(path.join(backendDir, name))) continue;
+        const cand = entries.find((e) => {
+            const b = path.basename(e.entryName);
+            return b.startsWith(name + '.') && !zipEntryIsSymlink(e);
+        });
+        if (cand) writeLib(name, cand.getData());
+    }
+    return installed;
+}
+
+async function fixBackendLibs(backendDir, onProgress) {
+    const before = checkDependenciesPosix(backendDir);
+    const group = (before.deps || []).find((d) => d.id === 'backend-libs');
+    const wantedNames = (group && group.missingFiles) || [];
+    if (!wantedNames.length) {
+        return { ok: true, installed: [], stillMissing: before.missingFiles };
+    }
+    const zipPath = await ensureBackendReleaseZip(backendDir, onProgress);
+    if (onProgress) onProgress({ phase: 'backend-extract', message: 'Installing missing backend libraries...', received: 0, total: 0 });
+    const installed = extractMissingLibsFromZip(zipPath, backendDir, wantedNames);
+    const after = checkDependenciesPosix(backendDir);
+    return {
+        ok: after.ok,
+        installed,
+        failed: wantedNames.filter((n) => after.missingFiles.includes(n)),
+        stillMissing: after.missingFiles,
+    };
+}
+
 /**
  * Fix a dependency group by downloading the needed runtime files next to the
- * backend executable. Currently supports the CUDA runtime on Windows.
+ * backend executable. Supports the CUDA runtime on Windows and missing
+ * backend-bundled libraries on Linux/macOS (from the official release).
  */
 async function fixDependency(backendDir, groupId, onProgress) {
     if (!backendDir || !fs.existsSync(backendDir)) {
         throw new Error('No backend folder to fix. Link or install a backend first.');
+    }
+    if (groupId === 'backend-libs' && process.platform !== 'win32') {
+        return fixBackendLibs(backendDir, onProgress);
     }
     if (process.platform !== 'win32' || groupId !== 'cuda-runtime') {
         throw new Error(`Automatic fixes are not available for "${groupId}" on this platform yet.`);
@@ -720,4 +944,8 @@ module.exports = {
     checkDependencies,
     fixDependency,
     getRuntimeInfo,
+    categorizePosixLib,
+    installHintForLib,
+    parsePosixLddOutput,
+    extractMissingLibsFromZip,
 };
