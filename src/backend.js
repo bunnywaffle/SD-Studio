@@ -6,6 +6,7 @@ const os = require('os');
 const https = require('https');
 const { spawn } = require('child_process');
 const AdmZip = require('adm-zip');
+const models = require('./models');
 
 const EXECUTABLE_NAME = process.platform === 'win32' ? 'sd-server.exe' : 'sd-server';
 
@@ -548,6 +549,13 @@ class BackendManager {
         }
         if (loraDir) {
             args.push('--lora-model-dir', loraDir);
+            // LoRAs linked (symlinked) from elsewhere: sd-server rejects
+            // canonical paths outside every --lora-model-dir ("invalid
+            // lora"), so register the real folders they point into.
+            // The server merges repeated --lora-model-dir arguments.
+            for (const dir of models.extraLoRATargetDirs(loraDir)) {
+                args.push('--lora-model-dir', dir);
+            }
         }
         const loraMode = this.settings.get('loraApplyMode') || 'auto';
         if (loraMode && loraMode !== 'auto') {

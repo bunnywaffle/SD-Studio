@@ -78,9 +78,46 @@ function listFiles(dir, exts, modeFn) {
 }
 
 /**
+ * Real folders that symlinked files inside `loraDir` point into (unique,
+ * excluding the LoRA folder itself). sd-server rejects a LoRA whose
+ * canonical path is outside every --lora-model-dir, so the app registers
+ * these folders as extra --lora-model-dir arguments at launch (see
+ * backend.js buildLaunchArgs). Dangling/unreadable links are skipped.
+ */
+function extraLoRATargetDirs(loraDir) {
+    if (!loraDir) return [];
+    let primary;
+    try {
+        primary = fs.realpathSync(loraDir);
+    } catch {
+        return [];
+    }
+    let entries;
+    try {
+        entries = fs.readdirSync(loraDir);
+    } catch {
+        return [];
+    }
+    const dirs = new Set();
+    for (const name of entries) {
+        const p = path.join(loraDir, name);
+        try {
+            if (!fs.lstatSync(p).isSymbolicLink()) continue;
+            const parent = path.dirname(fs.realpathSync(p));
+            if (parent !== primary) dirs.add(parent);
+        } catch {
+            // Dangling or unreadable link: nothing resolvable to register.
+        }
+    }
+    return [...dirs];
+}
+
+/**
  * Link a model file that lives anywhere on disk into the models folder.
- * Tries a symlink first (works cross-platform; Windows needs Developer Mode
- * or admin), then falls back to a hard link (same volume, no privileges).
+ * Tries a hard link first (same volume, no privileges), then falls back
+ * to a copy for LoRAs (sd-server rejects symlinked LoRAs pointing outside
+ * the LoRA folder) or a symlink for other types (Windows may need
+ * Developer Mode or admin for symlinks).
  */
 function linkModelFile(filePath, type, modelsDir) {
     const cfg = LINK_TYPES[type];
@@ -108,15 +145,28 @@ function linkModelFile(filePath, type, modelsDir) {
         linkPath = path.join(dir, `${stem}_${i}${path.extname(base)}`);
     }
 
-    let linked = false;
+    // LoRAs are special: sd-server only accepts them physically inside a
+    // --lora-model-dir, so a symlink to elsewhere breaks generation.
+    // Prefer hard link, then copy. Other types keep the symlink fallback
+    // below (the server takes their explicit paths from anywhere).
+    const isLora = cfg.sub === 'loras';
+    let mode = '';
     try {
         fs.linkSync(filePath, linkPath);
-        linked = true;
+        mode = 'hardlink';
     } catch {}
-    if (!linked) {
+    if (!mode && isLora) {
+        try {
+            fs.copyFileSync(filePath, linkPath);
+            mode = 'copy';
+        } catch (e) {
+            return { ok: false, error: `Could not copy ${base} into the LoRA folder: ${e.message}` };
+        }
+    }
+    if (!mode) {
         try {
             fs.symlinkSync(filePath, linkPath, 'file');
-            linked = true;
+            mode = 'symlink';
         } catch (e) {
             return {
                 ok: false,
@@ -124,7 +174,7 @@ function linkModelFile(filePath, type, modelsDir) {
             };
         }
     }
-    return { ok: true, type, sub: cfg.sub, linkPath, name: path.basename(linkPath) };
+    return { ok: true, type, sub: cfg.sub, linkPath, name: path.basename(linkPath), mode };
 }
 
 function deleteModelFile(filePath, modelsDir) {
@@ -184,4 +234,4 @@ function scan(dir) {
     };
 }
 
-module.exports = { SUBDIRS, EXTENSIONS, createStructure, listFiles, scan, linkModelFile, deleteModelFile, modelLaunchMode, suggestDefaultDir };
+module.exports = { SUBDIRS, EXTENSIONS, createStructure, listFiles, scan, linkModelFile, deleteModelFile, modelLaunchMode, suggestDefaultDir, extraLoRATargetDirs };
