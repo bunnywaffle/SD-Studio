@@ -132,6 +132,7 @@ class BackendManager {
         this.autoStartPending = false;
         this.listeners = [];
         this._sizeCache = new Map();
+        this._teCpuFallback = false;
         const initDir = this.settings.get('backendDir');
         if (initDir && fs.existsSync(initDir)) {
             const exes = findServerExecutable(initDir);
@@ -660,7 +661,7 @@ class BackendManager {
                 args.push('--backend', 'cpu');
             } else {
                 const backendParts = [];
-                if (this.settings.get('teOnCpu')) backendParts.push('te=cpu');
+                if (this.settings.get('teOnCpu') || this._teCpuFallback) backendParts.push('te=cpu');
                 if (this.settings.get('vaeOnCpu')) backendParts.push('vae=cpu');
                 if (this.settings.get('controlNetOnCpu')) backendParts.push('controlnet=cpu');
                 const customBackend = String(this.settings.get('customBackend') || '').trim();
@@ -775,14 +776,38 @@ class BackendManager {
                 this.log('info', `Server process exited (code=${code}, signal=${signal})`);
                 this.process = null;
                 this.runningUrl = null;
-                if (this.status !== 'stopped') {
+                const wasRunning = this.status !== 'stopped';
+                if (wasRunning) {
                     this.status = code === 0 ? 'stopped' : 'error';
                 }
                 this.emit({ type: 'state', ...this.getState() });
+                // Some backend builds crash with SIGBUS while building the
+                // text-encoder (conditioner) graph on Vulkan (observed with
+                // Qwen3.5-9B on RTX 3060): the server binds/listens fine,
+                // then dies on the first generation. Recover once per
+                // session by restarting with the text encoder on CPU;
+                // sampling stays on GPU. Users who set --backend
+                // themselves (extra args / CPU-only) are left alone.
+                let fallbackTriggered = false;
+                if (signal === 'SIGBUS' && wasRunning && !this._teCpuFallback
+                    && !this.settings.get('forceCpuBackend')
+                    && !String(this.settings.get('extraArgs') || '').includes('--backend')
+                    && (this.settings.get('textEncoderPath') || this.settings.get('clipLPath') || this.settings.get('clipGPath') || this.settings.get('t5xxlPath'))) {
+                    fallbackTriggered = true;
+                    this._teCpuFallback = true;
+                    this.log('error', 'Server crashed with SIGBUS (Vulkan text-encoder graph crash in this backend build). Restarting with the text encoder on CPU — sampling stays on GPU. To make this permanent, enable "Text Encoder / CLIP on CPU" in Settings \u2192 Performance.');
+                    setTimeout(() => {
+                        this.start().catch((e) => this.log('error', `Auto-restart with text encoder on CPU failed: ${e.message}`));
+                    }, 600);
+                }
                 if (!settled) {
                     settled = true;
-                    const errText = lastErrorMsg || `Server exited with code ${code}`;
-                    reject(new Error(errText));
+                    if (fallbackTriggered) {
+                        resolve({ url });
+                    } else {
+                        const errText = lastErrorMsg || `Server exited with code ${code}`;
+                        reject(new Error(errText));
+                    }
                 }
             });
 
