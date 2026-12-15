@@ -112,9 +112,15 @@
                     </div>
                 </div>
                 <div class="card-section">
-                    <div class="section-label">LoRA <span class="hint">stack multiple</span></div>
-                    <div class="lora-slots" id="loraSlots"></div>
-                    <button class="btn btn-sm btn-add-lora" id="btnAddLora" title="Add another LoRA slot">＋ Add LoRA</button>
+                    <button type="button" class="section-toggle" id="btnLoraToggle" aria-expanded="true" aria-controls="loraStackBody">
+                        <span class="toggle-arrow" aria-hidden="true">▾</span>
+                        <span class="section-label">LoRA <span class="hint">stack multiple</span></span>
+                        <span class="gallery-count" id="loraStackCount" hidden></span>
+                    </button>
+                    <div id="loraStackBody">
+                        <div class="lora-slots" id="loraSlots"></div>
+                        <button class="btn btn-sm btn-add-lora" id="btnAddLora" title="Add another LoRA slot">＋ Add LoRA</button>
+                    </div>
                 </div>
                 <div class="card-section">
                     <div class="section-label">Import model file</div>
@@ -165,8 +171,8 @@
                 <div class="edit-controls">
                     <label for="editStrength">Strength <span class="hint">(ignored by reference-image models like FLUX.2)</span></label>
                     <div class="strength-row">
-                        <input type="range" id="editStrength" min="0" max="1" step="0.01" value="0.75" />
-                        <span class="strength-val" id="editStrengthVal">0.75</span>
+                        <input type="range" id="editStrength" min="0" max="1" step="0.01" value="1" />
+                        <span class="strength-val" id="editStrengthVal">1.00</span>
                     </div>
                 </div>
             </div>

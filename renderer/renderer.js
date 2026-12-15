@@ -1013,6 +1013,12 @@ function getLoraOptions() {
 }
 
 function renderLoraSlots() {
+    const countEl = document.getElementById('loraStackCount');
+    if (countEl) {
+        const selected = loraSlots.filter((s) => s.path).length;
+        countEl.textContent = selected ? `(${selected})` : '';
+        countEl.hidden = !selected;
+    }
     el.loraSlots.innerHTML = '';
     if (!loraSlots.length) {
         const p = document.createElement('p');
@@ -1232,7 +1238,8 @@ function buildNativePayload() {
         payload.ref_images = [initImage.dataUrl];
         payload.auto_resize_ref_image = true;
         payload.increase_ref_index = false;
-        payload.strength = parseFloat(el.editStrength.value) || 0.75;
+        const editStrength = parseFloat(el.editStrength.value);
+        payload.strength = Number.isFinite(editStrength) ? editStrength : 1;
         payload.width = clampSize(snapTo8(initImage.width));
         payload.height = clampSize(snapTo8(initImage.height));
     }
@@ -2250,6 +2257,17 @@ function bindEvents() {
             if (arrow) arrow.textContent = collapsed ? '\u25B8' : '\u25BE';
         });
     });
+
+    // Collapsible LoRA stack
+    const btnLoraToggle = document.getElementById('btnLoraToggle');
+    if (btnLoraToggle) {
+        btnLoraToggle.addEventListener('click', () => {
+            const body = document.getElementById('loraStackBody');
+            if (!body) return;
+            body.hidden = !body.hidden;
+            btnLoraToggle.setAttribute('aria-expanded', String(!body.hidden));
+        });
+    }
 
     // Collapsible panels — every panel can collapse to a slim rail
     function updatePanelLayout() {
