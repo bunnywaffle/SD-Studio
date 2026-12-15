@@ -8,7 +8,7 @@
     "dist": "electron-builder",
     "postinstall": "electron-builder install-app-deps"
   },
-  "author": "",
+  "author": "Bunnywaffle <100540808+bunnywaffle@users.noreply.github.com>",
   "license": "MIT",
   "devDependencies": {
     "electron": "^31.7.7",
