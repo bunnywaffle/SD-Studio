@@ -332,7 +332,7 @@ function renderBackendState() {
     }
     if (state.status === 'error') {
         el.backendAlert.hidden = false;
-        el.backendAlert.textContent = '⚠ ' + describeBackendError(state);
+        el.backendAlert.textContent = 'Backend error: ' + describeBackendError(state);
     } else {
         el.backendAlert.hidden = true;
     }
@@ -462,6 +462,8 @@ function renderStyleList() {
     const rows = [];
     const noneRow = document.createElement('button');
     noneRow.type = 'button';
+    noneRow.setAttribute('role', 'option');
+    noneRow.setAttribute('aria-selected', String(current === ''));
     noneRow.className = 'style-row' + (current === '' ? ' active' : '');
     noneRow.innerHTML = '<span class="style-row-name">None</span><span class="style-row-preview">No style template</span>';
     noneRow.addEventListener('click', () => selectStyle(''));
@@ -475,6 +477,8 @@ function renderStyleList() {
     for (const s of filtered) {
         const row = document.createElement('button');
         row.type = 'button';
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', String(String(s.id) === current));
         row.className = 'style-row' + (String(s.id) === current ? ' active' : '');
         const preview = (s.prompt || '').trim().replace(/\{prompt\}/g, '…').slice(0, 80);
         row.innerHTML = `<span class="style-row-name">${esc(s.name)}</span><span class="style-row-preview">${esc(preview)}</span>`;
@@ -506,6 +510,7 @@ function updateStylePickerLabel() {
 
 function openStylePopover() {
     el.stylePopover.hidden = false;
+    el.stylePickerBtn.setAttribute('aria-expanded', 'true');
     el.stylePickerBtn.classList.add('open');
     renderStyleList();
     if (el.stylePopoverSearch) {
@@ -516,6 +521,7 @@ function openStylePopover() {
 
 function closeStylePopover() {
     el.stylePopover.hidden = true;
+    el.stylePickerBtn.setAttribute('aria-expanded', 'false');
     el.stylePickerBtn.classList.remove('open');
 }
 
@@ -523,6 +529,43 @@ function getSelectedStyle() {
     const id = el.styleSelect.value;
     return styles.find((s) => String(s.id) === id) || null;
 }
+
+// ---------- Modal focus management (settings / model manager are overlay divs) ----------
+const modalReturnFocus = new Map();
+function visibleModal() {
+    const preview = document.querySelector('.preview-overlay.open');
+    if (preview) return preview;
+    return [el.settingsModal, el.modelManagerModal].find((m) => m && !m.hidden) || null;
+}
+function modalFocusables(container) {
+    return [...container.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')]
+        .filter((n) => !n.disabled && n.getClientRects().length > 0);
+}
+[el.settingsModal, el.modelManagerModal].forEach((modal) => {
+    if (!modal) return;
+    new MutationObserver(() => {
+        if (!modal.hidden) {
+            if (!modalReturnFocus.has(modal)) modalReturnFocus.set(modal, document.activeElement);
+            const target = modal.querySelector('[data-autofocus]') || modalFocusables(modal)[0];
+            if (target) target.focus();
+        } else if (modalReturnFocus.has(modal)) {
+            const prev = modalReturnFocus.get(modal);
+            modalReturnFocus.delete(modal);
+            if (prev && prev.focus && prev !== document.body && document.contains(prev)) prev.focus();
+        }
+    }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const modal = visibleModal();
+    if (!modal) return;
+    const items = modalFocusables(modal);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}, true);
 
 // ---------- Themes (user-editable CSS) ----------
 async function loadThemes() {
@@ -553,15 +596,24 @@ async function applyTheme(name) {
 }
 
 // ---------- Generation progress ----------
+function setProgressValue(fill, pct) {
+    const bar = fill && fill.parentElement;
+    if (!bar) return;
+    if (pct == null) bar.removeAttribute('aria-valuenow');
+    else bar.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, Math.round(pct)))));
+}
+
 function showProgress(indeterminate, text, pct) {
     el.genProgressCard.hidden = false;
     el.genProgressFill.classList.toggle('indeterminate', !!indeterminate);
     if (pct != null) {
         el.genProgressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
         el.genProgressFill.style.marginLeft = '0';
+        setProgressValue(el.genProgressFill, pct);
     } else {
         el.genProgressFill.style.width = '';
         el.genProgressFill.style.marginLeft = '';
+        setProgressValue(el.genProgressFill, null);
     }
     el.genProgressText.textContent = text || '';
 }
@@ -571,6 +623,7 @@ function hideProgress() {
     el.genProgressFill.style.width = '';
     el.genProgressFill.style.marginLeft = '';
     el.genProgressText.textContent = '';
+    setProgressValue(el.genProgressFill, null);
 }
 
 // Parse "x%" or "x/y" progress from server log lines to update the bar.
@@ -778,6 +831,7 @@ function renderGalleryBig() {
 
     if (el.galleryBigImg) {
         el.galleryBigImg.src = getItemSrc(item);
+        el.galleryBigImg.alt = (item.meta && item.meta.prompt ? String(item.meta.prompt).slice(0, 140) : 'Generated image');
     }
     if (el.galleryBigIndex) {
         el.galleryBigIndex.textContent = `${currentBigIndex + 1} / ${total}`;
@@ -812,7 +866,8 @@ function renderGalleryBig() {
     }
 
     if (el.btnBigSave) {
-        el.btnBigSave.textContent = item.savedPath ? '✓ Saved' : '💾 Save Image';
+        const saveLabel = document.getElementById('btnBigSaveLabel');
+        if (saveLabel) saveLabel.textContent = item.savedPath ? 'Saved' : 'Save Image';
         el.btnBigSave.disabled = !!item.savedPath;
         el.btnBigSave.onclick = async () => { await saveItemWithDialog(item); };
     }
@@ -821,9 +876,11 @@ function renderGalleryBig() {
         el.btnBigCopyPrompt.onclick = () => {
             if (meta.prompt) {
                 navigator.clipboard.writeText(meta.prompt);
-                const orig = el.btnBigCopyPrompt.textContent;
-                el.btnBigCopyPrompt.textContent = '✓ Copied';
-                setTimeout(() => { el.btnBigCopyPrompt.textContent = orig; }, 1500);
+                const copyLabel = document.getElementById('btnBigCopyPromptLabel');
+                if (copyLabel) {
+                    copyLabel.textContent = 'Copied';
+                    setTimeout(() => { copyLabel.textContent = 'Prompt'; }, 1500);
+                }
             }
         };
     }
@@ -859,7 +916,7 @@ function renderGallery() {
         img.loading = 'lazy';
         img.decoding = 'async';
         img.src = getItemSrc(item);
-        img.alt = 'generated';
+        img.alt = (item.meta && item.meta.prompt ? String(item.meta.prompt).slice(0, 140) : 'Generated image');
         img.style.cursor = 'pointer';
         img.title = 'Click to view in Big Picture';
         img.addEventListener('click', () => {
@@ -878,7 +935,7 @@ function renderGallery() {
         });
         const btnBig = document.createElement('button');
         btnBig.className = 'btn btn-sm btn-ghost';
-        btnBig.textContent = '🖼 Big';
+        btnBig.textContent = 'Big';
         btnBig.title = 'Open in Big Picture';
         btnBig.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -905,12 +962,18 @@ function renderGallery() {
 function openPreview(item) {
     const existing = document.querySelector('.preview-overlay');
     if (existing) existing.remove();
+    const returnFocus = document.activeElement;
     const overlay = document.createElement('div');
     overlay.className = 'preview-overlay open';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Image preview');
+    overlay._returnFocus = returnFocus;
     const box = document.createElement('div');
     box.className = 'preview-box';
     const img = document.createElement('img');
     img.src = getItemSrc(item);
+    img.alt = (item.meta && item.meta.prompt ? String(item.meta.prompt).slice(0, 140) : 'Generated image');
     const actions = document.createElement('div');
     actions.className = 'preview-actions';
     const btnClose = document.createElement('button');
@@ -932,11 +995,16 @@ function openPreview(item) {
     box.appendChild(img);
     box.appendChild(actions);
     overlay.appendChild(box);
+    function closePreview() {
+        overlay.remove();
+        if (returnFocus && returnFocus.focus) returnFocus.focus();
+    }
     overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) overlay.remove();
+        if (e.target === overlay) closePreview();
     });
-    btnClose.addEventListener('click', () => overlay.remove());
+    btnClose.addEventListener('click', closePreview);
     document.body.appendChild(overlay);
+    btnClose.focus();
 }
 
 // ---------- LoRA slots ----------
@@ -962,6 +1030,7 @@ function renderLoraSlots() {
         top.className = 'lora-slot-top';
 
         const select = document.createElement('select');
+        select.setAttribute('aria-label', `LoRA ${i + 1} file`);
         const placeholder = new Option(options.length ? '— select a LoRA —' : 'No LoRAs detected in loras/ folder', '');
         placeholder.disabled = true;
         select.appendChild(placeholder);
@@ -980,6 +1049,7 @@ function renderLoraSlots() {
         remove.className = 'lora-slot-remove';
         remove.textContent = '\u2715';
         remove.title = 'Remove this LoRA';
+        remove.setAttribute('aria-label', `Remove LoRA ${i + 1}`);
         remove.addEventListener('click', () => {
             loraSlots.splice(i, 1);
             saveLoraSlots();
@@ -994,6 +1064,7 @@ function renderLoraSlots() {
         const sLabel = document.createElement('span');
         sLabel.textContent = 'Strength';
         const slider = document.createElement('input');
+        slider.setAttribute('aria-label', `LoRA ${i + 1} strength`);
         slider.type = 'range';
         slider.min = 0;
         slider.max = 2;
@@ -1061,6 +1132,8 @@ function setEditMode(on) {
     editMode = !!on;
     el.modeGenerate.classList.toggle('active', !editMode);
     el.modeEdit.classList.toggle('active', editMode);
+    el.modeGenerate.setAttribute('aria-pressed', String(!editMode));
+    el.modeEdit.setAttribute('aria-pressed', String(editMode));
     el.editPanel.hidden = !editMode;
     el.prompt.placeholder = editMode
         ? 'Describe the edit to apply to the loaded image, e.g. "make it rainy and moody"'
@@ -1844,13 +1917,13 @@ function renderInstalledBackends() {
                 <div class="backend-item-path" title="${esc(b.path)}">${esc(b.path)}</div>
             </div>
             <div class="backend-item-meta">
-                <span class="backend-meta-item">💾 ${esc(sizeStr)}</span>
-                ${dateStr ? `<span class="backend-meta-item">🕒 ${esc(dateStr)}</span>` : ''}
-                <span class="backend-meta-item">⚙ ${esc(b.serverPath ? (b.serverPath.split(/[/\\]/).pop()) : 'sd-server')}</span>
+                <span class="backend-meta-item">${esc(sizeStr)}</span>
+                ${dateStr ? `<span class="backend-meta-item">${esc(dateStr)}</span>` : ''}
+                <span class="backend-meta-item">${esc(b.serverPath ? (b.serverPath.split(/[/\\]/).pop()) : 'sd-server')}</span>
             </div>
             <div class="backend-item-actions">
                 ${isActive
-                    ? '<button class="btn btn-sm btn-primary" disabled>✔ Currently Active</button>'
+                    ? '<button class="btn btn-sm btn-primary" disabled>Currently Active</button>'
                     : `<button class="btn btn-sm" data-action="set-active" ${!b.isValid ? 'disabled' : ''}>Set as Active</button>`
                 }
                 <button class="btn btn-sm btn-ghost" data-action="open-folder" title="Open this backend folder">Open folder</button>
@@ -1947,7 +2020,7 @@ async function showLatestReleases() {
     el.assetList.innerHTML = '<p class="muted">Fetching latest release...</p>';
     const res = await api.getLatestRelease();
     if (!res.ok) {
-        el.assetList.innerHTML = `<p class="muted">Failed: ${res.error}</p>`;
+        el.assetList.innerHTML = `<p class="muted">Failed: ${esc(res.error || 'Unknown error')}</p>`;
         return;
     }
     const rel = res.release;
@@ -2172,6 +2245,7 @@ function bindEvents() {
             const body = document.getElementById(btn.dataset.target);
             const collapsed = card.classList.toggle('collapsed');
             if (body) body.hidden = collapsed;
+            btn.setAttribute('aria-expanded', String(!collapsed));
             const arrow = btn.querySelector('.toggle-arrow');
             if (arrow) arrow.textContent = collapsed ? '\u25B8' : '\u25BE';
         });
@@ -2202,6 +2276,8 @@ function bindEvents() {
             else if (btn.dataset.panel === 'right') btn.textContent = collapsed ? '‹' : '›';
             else if (btn.dataset.panel === 'center') btn.textContent = collapsed ? '⧉' : '—';
             btn.title = collapsed ? 'Expand panel' : 'Collapse panel';
+            const panelName = btn.dataset.panel === 'left' ? 'Model' : btn.dataset.panel === 'right' ? 'Gallery' : 'Create';
+            btn.setAttribute('aria-label', `${collapsed ? 'Expand' : 'Collapse'} ${panelName} panel`);
             updatePanelLayout();
         });
     });
@@ -2220,6 +2296,9 @@ function bindEvents() {
             else if (btn.dataset.panel === 'right') btn.textContent = '›';
             else btn.textContent = '—';
             btn.title = 'Collapse panel';
+            const hint = panel.querySelector('.panel-collapsed-hint');
+            const hintLabel = hint && hint.getAttribute('aria-label');
+            btn.setAttribute('aria-label', hintLabel ? hintLabel.replace(/^Expand/, 'Collapse') : 'Collapse panel');
             updatePanelLayout();
         });
     });
@@ -2229,9 +2308,10 @@ function bindEvents() {
     el.btnSettingsClose.addEventListener('click', () => { el.settingsModal.hidden = true; });
     document.querySelectorAll('#settingsModal .settings-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
-            document.querySelectorAll('#settingsModal .settings-tab').forEach((t) => t.classList.remove('active'));
+            document.querySelectorAll('#settingsModal .settings-tab').forEach((t) => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
             document.querySelectorAll('#settingsModal .settings-tab-panel').forEach((p) => { p.hidden = true; });
             tab.classList.add('active');
+            tab.setAttribute('aria-selected', 'true');
             if (tab.dataset.tab === 'tab-backend') loadInstalledBackends();
             const panel = document.getElementById(tab.dataset.tab);
             if (panel) panel.hidden = false;
@@ -2243,9 +2323,10 @@ function bindEvents() {
     if (el.modelManagerModal) el.modelManagerModal.addEventListener('click', (e) => { if (e.target === el.modelManagerModal) closeModelManager(); });
     document.querySelectorAll('#managerTabs .settings-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
-            document.querySelectorAll('#managerTabs .settings-tab').forEach((t) => t.classList.remove('active'));
+            document.querySelectorAll('#managerTabs .settings-tab').forEach((t) => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
             document.querySelectorAll('#managerBody .settings-tab-panel').forEach((p) => { p.hidden = true; });
             tab.classList.add('active');
+            tab.setAttribute('aria-selected', 'true');
             const panel = document.getElementById(tab.dataset.tab);
             if (panel) panel.hidden = false;
         });
@@ -2374,7 +2455,7 @@ function bindEvents() {
     window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             const preview = document.querySelector('.preview-overlay');
-            if (preview) { preview.remove(); return; }
+            if (preview) { const rf = preview._returnFocus; preview.remove(); if (rf && rf.focus) rf.focus(); return; }
             if (el.settingsModal && !el.settingsModal.hidden) { el.settingsModal.hidden = true; return; }
             if (el.modelManagerModal && !el.modelManagerModal.hidden) { closeModelManager(); return; }
             if (galleryViewMode === 'big') { setGalleryViewMode('grid'); return; }
@@ -2535,6 +2616,7 @@ function subscribe() {
         el.progressWrap.hidden = false;
         const pct = p.total ? Math.round((p.received / p.total) * 100) : 0;
         el.progressFill.style.width = `${pct}%`;
+        setProgressValue(el.progressFill, pct);
         el.progressText.textContent = `${fmtBytes(p.received)} / ${fmtBytes(p.total)} (${pct}%)`;
     });
 
@@ -2547,6 +2629,7 @@ function subscribe() {
         el.dataMigrateWrap.hidden = false;
         const pct = p.total ? Math.round((p.copied / p.total) * 100) : 100;
         el.dataMigrateFill.style.width = `${pct}%`;
+        setProgressValue(el.dataMigrateFill, pct);
         el.dataMigrateText.textContent = `Copying app data... ${fmtBytes(p.copied)} / ${fmtBytes(p.total)} (${pct}%)`;
     });
 
@@ -2787,6 +2870,7 @@ function renderRuntimeInfo(info) {
 function setRuntimeProgress(text, pct) {
     el.runtimeProgressWrap.hidden = false;
     el.runtimeProgressFill.style.width = `${pct || 0}%`;
+    setProgressValue(el.runtimeProgressFill, pct || 0);
     el.runtimeProgressText.textContent = text;
 }
 

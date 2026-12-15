@@ -18,10 +18,11 @@
     --surface-hover: rgba(15, 23, 42, 0.08);
     --text: #0f172a;
     --text-dim: #475569;
-    --text-faint: #64748b;
+    --text-faint: #607087;
     --accent: #0f766e;
-    --accent-hover: #0d9488;
+    --accent-hover: #115e59;
     --accent-2: #14b8a6;
+    --accent-text: #115e59;
     --on-accent: #ffffff;
     --danger: #c42b1c;
     --danger-hover: #a82417;

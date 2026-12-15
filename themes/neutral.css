@@ -21,10 +21,11 @@
     --surface-hover: rgba(255, 255, 255, 0.08);
     --text: #eef1f6;
     --text-dim: #9aa3b2;
-    --text-faint: #6c7585;
+    --text-faint: #868f9e;
     --accent: #0f766e;
-    --accent-hover: #0d9488;
+    --accent-hover: #115e59;
     --accent-2: #14b8a6;
+    --accent-text: #14b8a6;
     --on-accent: #ffffff;
     --danger: #e5534b;
     --danger-hover: #f0605a;

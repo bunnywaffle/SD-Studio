@@ -8,33 +8,67 @@
     <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="6.5" />
+            <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22M4.9 4.9l2.5 2.5M16.6 16.6l2.5 2.5M19.1 4.9l-2.5 2.5M7.4 16.6l-2.5 2.5" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" fill="currentColor" stroke="none" /></symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none" /></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+        </symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+        </symbol>
+        <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.2" cy="8.2" r="1.3" fill="currentColor" stroke="none" /><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="8.2" cy="15.8" r="1.3" fill="currentColor" stroke="none" /><circle cx="15.8" cy="15.8" r="1.3" fill="currentColor" stroke="none" />
+        </symbol>
+        <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" /><path d="M7 3v4a1 1 0 0 0 1 1h7" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r="1" fill="currentColor" />
+        </symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 9 22 20 9 13 9 13 2" fill="currentColor" stroke="none" /></symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" />
+        </symbol>
+    </svg>
     <header class="app-header">
         <div class="brand">
-            <div class="logo">✦</div>
+            <div class="logo" aria-hidden="true">SD</div>
             <div class="brand-text">
                 <h1>SD.cpp Studio</h1>
-                <span class="subtitle">✨ craft images with AI — fast &amp; local</span>
+                <span class="subtitle">Local stable-diffusion.cpp studio</span>
             </div>
         </div>
         <div class="server-status">
             <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Offline</span>
+            <span id="statusText" role="status" aria-live="polite">Offline</span>
             <span class="server-url" id="serverUrl"></span>
         </div>
         <div class="header-actions">
-            <button class="btn btn-ghost" id="btnSettings" title="Backend &amp; server settings">⚙ Settings</button>
-            <button class="btn btn-primary" id="btnStart" title="Start the sd-server backend">▶ Start</button>
-            <button class="btn btn-danger" id="btnStop" title="Stop the sd-server backend" disabled>■ Stop</button>
+            <button class="btn btn-ghost" id="btnSettings" title="Backend &amp; server settings"><svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg>Settings</button>
+            <button class="btn btn-primary" id="btnStart" title="Start the sd-server backend"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg>Start</button>
+            <button class="btn btn-danger" id="btnStop" title="Stop the sd-server backend" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop" /></svg>Stop</button>
         </div>
     </header>
 
-    <div class="alert-banner" id="backendAlert" hidden></div>
+    <div class="alert-banner" id="backendAlert" role="alert" hidden></div>
 
     <main class="app-body" id="appBody">
         <!-- ============ LEFT: Model + Log ============ -->
         <aside class="panel left-panel" id="leftPanel">
-            <button class="panel-collapse-btn" data-panel="left" title="Collapse panel">‹</button>
-            <div class="panel-collapsed-hint" aria-hidden="true"><span class="hint-icon">◈</span><span>Model</span></div>
+            <button class="panel-collapse-btn" data-panel="left" title="Collapse panel" aria-label="Collapse Model panel">‹</button>
+            <button type="button" class="panel-collapsed-hint" aria-label="Expand Model panel"><span class="hint-icon" aria-hidden="true">◈</span><span>Model</span></button>
             <section class="card card-accent" id="modelsCard">
                 <div class="card-head">
                     <h2 class="card-title"><span class="step-badge">1</span> Model</h2>
@@ -45,13 +79,13 @@
                 </div>
                 <p class="card-hint">Pick your base model and helpers. LoRAs stack — mix and match!</p>
                 <div class="card-section">
-                    <div class="section-label">✦ Core</div>
+                    <div class="section-label">Core</div>
                     <div class="field-row">
-                        <label>Diffusion model</label>
+                        <label for="selModel">Diffusion model</label>
                         <select id="selModel"></select>
                     </div>
                     <div class="field-row">
-                        <label>Loader flag <span class="hint">(launch with -m or --diffusion-model)</span></label>
+                        <label for="selModelLoaderMode">Loader flag <span class="hint">(launch with -m or --diffusion-model)</span></label>
                         <select id="selModelLoaderMode">
                             <option value="auto">Auto (Smart detect)</option>
                             <option value="diffusion">Standalone diffusion model (--diffusion-model)</option>
@@ -60,32 +94,32 @@
                     </div>
                     <div class="field-grid">
                         <div class="field-row">
-                            <label>Text encoder</label>
+                            <label for="selTextEncoder">Text encoder</label>
                             <select id="selTextEncoder"></select>
                         </div>
                         <div class="field-row">
-                            <label>VAE</label>
+                            <label for="selVae">VAE</label>
                             <select id="selVae"></select>
                         </div>
                         <div class="field-row">
-                            <label>Vision encoder</label>
+                            <label for="selVisionEncoder">Vision encoder</label>
                             <select id="selVisionEncoder"></select>
                         </div>
                         <div class="field-row">
-                            <label>Tokenizer <span class="hint">(optional)</span></label>
+                            <label for="selTokenizer">Tokenizer <span class="hint">(optional)</span></label>
                             <select id="selTokenizer"></select>
                         </div>
                     </div>
                 </div>
                 <div class="card-section">
-                    <div class="section-label">🎨 LoRA <span class="hint">stack multiple</span></div>
+                    <div class="section-label">LoRA <span class="hint">stack multiple</span></div>
                     <div class="lora-slots" id="loraSlots"></div>
                     <button class="btn btn-sm btn-add-lora" id="btnAddLora" title="Add another LoRA slot">＋ Add LoRA</button>
                 </div>
                 <div class="card-section">
-                    <div class="section-label">⬇ Import model file</div>
+                    <div class="section-label">Import model file</div>
                     <div class="inline-controls">
-                        <select id="linkModelType">
+                        <select id="linkModelType" aria-label="File type to link">
                             <option value="diffusion">Diffusion model</option>
                             <option value="lora">LoRA</option>
                             <option value="vae">VAE</option>
@@ -99,8 +133,8 @@
             </section>
 
             <section class="card collapsible collapsed" id="logCard">
-                <button class="card-toggle" type="button" data-target="logCardBody">
-                    <span class="toggle-arrow">▸</span> 🖥 Server Log
+                <button class="card-toggle" type="button" data-target="logCardBody" aria-expanded="false" aria-controls="logCardBody">
+                    <span class="toggle-arrow">▸</span> <svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg> Server Log
                 </button>
                 <div class="card-body" id="logCardBody" hidden>
                     <div class="log-box" id="logBox"></div>
@@ -110,26 +144,26 @@
 
         <!-- ============ CENTER: Generate / Edit ============ -->
         <section class="panel center-panel" id="centerPanel">
-            <button class="panel-collapse-btn center" data-panel="center" title="Collapse panel">—</button>
-            <div class="panel-collapsed-hint" aria-hidden="true"><span class="hint-icon">✦</span><span>Create</span></div>
-            <div class="mode-toggle" role="tablist">
-                <button type="button" class="mode-btn active" id="modeGenerate" role="tab">✦ Generate</button>
-                <button type="button" class="mode-btn" id="modeEdit" role="tab">🖼 Edit image</button>
+            <button class="panel-collapse-btn center" data-panel="center" title="Collapse panel" aria-label="Collapse Create panel">—</button>
+            <button type="button" class="panel-collapsed-hint" aria-label="Expand Create panel"><span class="hint-icon" aria-hidden="true">2</span><span>Create</span></button>
+            <div class="mode-toggle" role="group" aria-label="Creation mode">
+                <button type="button" class="mode-btn active" id="modeGenerate" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg> Text to image</button>
+                <button type="button" class="mode-btn" id="modeEdit" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg> Edit image</button>
             </div>
 
             <div class="edit-panel card" id="editPanel" hidden>
                 <div class="edit-header">
-                    <h2 class="card-title">🖼 Edit image</h2>
+                    <h2 class="card-title"><svg class="icon" aria-hidden="true"><use href="#i-edit" /></svg> Edit image</h2>
                     <div class="edit-actions">
                         <button class="btn btn-sm" id="btnLoadImage">Load image</button>
                         <button class="btn btn-sm" id="btnClearImage" disabled>Clear</button>
                     </div>
                 </div>
                 <div class="edit-preview" id="editPreview">
-                    <p class="muted">Drop an image here — then describe the edit in the prompt below. ✨</p>
+                    <p class="muted">Drop an image here — then describe the edit in the prompt below.</p>
                 </div>
                 <div class="edit-controls">
-                    <label>Strength <span class="hint">(ignored by reference-image models like FLUX.2)</span></label>
+                    <label for="editStrength">Strength <span class="hint">(ignored by reference-image models like FLUX.2)</span></label>
                     <div class="strength-row">
                         <input type="range" id="editStrength" min="0" max="1" step="0.01" value="0.75" />
                         <span class="strength-val" id="editStrengthVal">0.75</span>
@@ -143,30 +177,30 @@
                     <button class="btn btn-sm btn-ghost" id="btnClearPrompt" title="Clear prompt and negative prompt">↺ Clear</button>
                 </div>
                 <div class="field-row">
-                    <label>What do you want to see?</label>
+                    <label for="prompt">What do you want to see?</label>
                 </div>
                 <textarea id="prompt" rows="3" placeholder="A cozy cabin in a snowy forest, warm light in the windows, cinematic…"></textarea>
                 <div class="field-row" style="margin-top:8px">
-                    <label>Negative prompt <span class="hint">— things to avoid</span></label>
+                    <label for="negativePrompt">Negative prompt <span class="hint">— things to avoid</span></label>
                 </div>
                 <textarea id="negativePrompt" rows="2" placeholder="blurry, low quality, watermark, text…"></textarea>
                 <div class="styles-row">
                     <div class="styles-head">
-                        <label>Style <span class="hint">from styles.json</span></label>
+                        <label for="stylePickerBtn">Style <span class="hint">from styles.json</span></label>
                         <div class="inline-controls">
                             <button class="btn btn-sm btn-ghost" id="btnStyleReload" title="Reload styles.json from disk">↻ Reload</button>
                             <button class="btn btn-sm btn-ghost" id="btnStyleOpen" title="Open styles.json for editing">✎ Edit file</button>
                         </div>
                     </div>
                     <div class="style-picker" id="stylePicker">
-                        <button type="button" class="style-picker-btn" id="stylePickerBtn">
-                            <span>🎨</span>
+                        <button type="button" class="style-picker-btn" id="stylePickerBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="stylePopover" aria-label="Style">
+                            <svg class="icon" aria-hidden="true"><use href="#i-tag" /></svg>
                             <span id="stylePickerLabel">None</span>
-                            <span class="style-picker-chevron">▾</span>
+                            <span class="style-picker-chevron" aria-hidden="true">▾</span>
                         </button>
                         <div class="style-popover" id="stylePopover" hidden>
-                            <input type="text" id="stylePopoverSearch" placeholder="🔍 Filter styles…" />
-                            <div class="style-list" id="styleList"></div>
+                            <input type="text" id="stylePopoverSearch" placeholder="Filter styles…" aria-label="Filter styles" />
+                            <div class="style-list" id="styleList" role="listbox" aria-label="Styles"></div>
                         </div>
                     </div>
                     <select id="styleSelect" hidden>
@@ -182,15 +216,15 @@
                 </div>
                 <div class="param-grid">
                     <div class="param">
-                        <label>Steps</label>
+                        <label for="steps">Steps</label>
                         <input type="number" id="steps" value="20" min="1" max="150" />
                     </div>
                     <div class="param">
-                        <label>CFG</label>
+                        <label for="cfgScale">CFG</label>
                         <input type="number" id="cfgScale" value="7.0" min="0" max="30" step="0.5" />
                     </div>
                     <div class="param">
-                        <label>Sampler</label>
+                        <label for="sampler">Sampler</label>
                         <select id="sampler">
                             <option value="euler_a">Euler A</option>
                             <option value="euler">Euler</option>
@@ -216,7 +250,7 @@
                         </select>
                     </div>
                     <div class="param">
-                        <label>Scheduler</label>
+                        <label for="scheduler">Scheduler</label>
                         <select id="scheduler">
                             <option value="discrete">discrete</option>
                             <option value="normal">normal</option>
@@ -239,18 +273,18 @@
                         </select>
                     </div>
                     <div class="param">
-                        <label>Batch</label>
+                        <label for="batchCount">Batch</label>
                         <input type="number" id="batchCount" value="1" min="1" max="8" />
                     </div>
                     <div class="param">
-                        <label>Seed</label>
+                        <label for="seed">Seed</label>
                         <div class="inline-controls">
                             <input type="number" id="seed" value="-1" />
-                            <button class="btn btn-sm" id="btnRandomSeed" title="Random seed (-1)">🎲</button>
+                            <button class="btn btn-sm" id="btnRandomSeed" title="Random seed (-1)" aria-label="Random seed (set to -1)"><svg class="icon" aria-hidden="true"><use href="#i-dice" /></svg></button>
                         </div>
                     </div>
                     <div class="param">
-                        <label>Format</label>
+                        <label for="outputFormat">Format</label>
                         <select id="outputFormat">
                             <option value="png">PNG</option>
                             <option value="jpeg">JPEG</option>
@@ -258,7 +292,7 @@
                         </select>
                     </div>
                     <div class="param">
-                        <label title="VAE Tiling encodes and decodes in tiles to save VRAM and prevent OOM">VAE Tiling</label>
+                        <label for="genVaeTiling" title="VAE Tiling encodes and decodes in tiles to save VRAM and prevent OOM">VAE Tiling</label>
                         <label class="inline" style="margin-top: 6px; font-size: 12px; cursor: pointer;">
                             <input type="checkbox" id="genVaeTiling" />
                             Enable tiling
@@ -268,7 +302,7 @@
 
                 <div class="size-row">
                     <div class="field-row size-mode-field">
-                        <label>Image size</label>
+                        <label for="sizeMode">Image size</label>
                         <select id="sizeMode">
                             <option value="manual">Manual W×H</option>
                             <option value="ratio">Aspect ratio</option>
@@ -276,17 +310,17 @@
                     </div>
                     <div id="sizeManual" class="size-manual">
                         <div class="param">
-                            <label>Width</label>
+                            <label for="width">Width</label>
                             <input type="number" id="width" value="512" min="64" max="4096" step="8" />
                         </div>
                         <div class="param">
-                            <label>Height</label>
+                            <label for="height">Height</label>
                             <input type="number" id="height" value="512" min="64" max="4096" step="8" />
                         </div>
                     </div>
                     <div id="sizeRatio" class="size-ratio" hidden>
                         <div class="param">
-                            <label>Aspect ratio</label>
+                            <label for="ratioPreset">Aspect ratio</label>
                             <select id="ratioPreset">
                                 <option value="1:1">1:1 (square)</option>
                                 <option value="4:3">4:3 (landscape)</option>
@@ -300,15 +334,15 @@
                             </select>
                         </div>
                         <div class="param">
-                            <label>Megapixels</label>
+                            <label for="megapixels">Megapixels</label>
                             <input type="number" id="megapixels" value="1.0" min="0.1" max="16" step="0.5" />
                         </div>
                         <div id="ratioCustom" class="param ratio-custom" hidden>
-                            <label>Ratio</label>
+                            <label for="ratioW">Ratio</label>
                             <div class="inline-controls">
-                                <input type="number" id="ratioW" value="4" min="1" max="64" />
+                                <input type="number" id="ratioW" value="4" min="1" max="64" aria-label="Ratio width" />
                                 <span class="ratio-colon">:</span>
-                                <input type="number" id="ratioH" value="3" min="1" max="64" />
+                                <input type="number" id="ratioH" value="3" min="1" max="64" aria-label="Ratio height" />
                             </div>
                         </div>
                         <p class="field-note" id="computedSize">→ 1024 × 1024</p>
@@ -317,23 +351,23 @@
             </div>
 
             <div class="actions-card">
-                <button class="btn btn-generate" id="btnGenerate">✦ Generate</button>
+                <button class="btn btn-primary btn-generate" id="btnGenerate">Generate</button>
                 <button class="btn btn-ghost" id="btnCancel" disabled>Cancel</button>
-                <span class="gen-status" id="genStatus"></span>
+                <span class="gen-status" id="genStatus" role="status" aria-live="polite"></span>
             </div>
             <div class="progress-card card" id="genProgressCard" hidden>
-                <div class="progress-bar"><div class="progress-fill" id="genProgressFill"></div></div>
+                <div class="progress-bar" role="progressbar" aria-label="Generation progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="genProgressFill"></div></div>
                 <span class="progress-text" id="genProgressText"></span>
             </div>
         </section>
 
         <!-- ============ RIGHT: Gallery ============ -->
         <aside class="panel right-panel" id="rightPanel">
-            <button class="panel-collapse-btn" data-panel="right" title="Collapse panel">›</button>
-            <div class="panel-collapsed-hint" aria-hidden="true"><span class="hint-icon">▞</span><span>Gallery</span></div>
+            <button class="panel-collapse-btn" data-panel="right" title="Collapse panel" aria-label="Collapse Gallery panel">›</button>
+            <button type="button" class="panel-collapsed-hint" aria-label="Expand Gallery panel"><span class="hint-icon" aria-hidden="true">▞</span><span>Gallery</span></button>
             <div class="card grow card-gallery">
                 <div class="lora-header">
-                    <h2 class="card-title">✨ Gallery <span class="gallery-count" id="galleryCount"></span></h2>
+                    <h2 class="card-title">Gallery <span class="gallery-count" id="galleryCount"></span></h2>
                     <div class="gallery-actions">
                         <label class="inline" style="font-size: 11.5px; color: var(--text-dim); margin-right: 4px;" title="Automatically save images to your output folder upon generation">
                             <input type="checkbox" id="genAutoSave" />
@@ -341,7 +375,7 @@
                         </label>
                         <div class="gallery-view-toggle">
                             <button class="btn btn-sm btn-ghost active" id="btnGalleryGrid" title="Thumbnail Grid view">▞ Grid</button>
-                            <button class="btn btn-sm btn-ghost" id="btnGalleryBig" title="Recent generation / Big picture view">🖼 Big Picture</button>
+                            <button class="btn btn-sm btn-ghost" id="btnGalleryBig" title="Recent generation / Big picture view"><svg class="icon" aria-hidden="true"><use href="#i-image" /></svg> Big Picture</button>
                         </div>
                         <button class="btn btn-sm btn-ghost" id="btnClearGallery" title="Clear gallery">Clear</button>
                         <button class="btn btn-sm btn-ghost" id="btnOpenGalleryDir" title="Open output folder (or pick one)">Open</button>
@@ -350,7 +384,7 @@
                 <!-- Thumbnail Grid View -->
                 <div class="gallery" id="gallery">
                     <div class="gallery-empty">
-                        <div class="gallery-empty-art">🎨</div>
+                        <div class="gallery-empty-art" aria-hidden="true"><svg aria-hidden="true"><use href="#i-image" /></svg></div>
                         <p class="gallery-empty-title">No images yet</p>
                         <p class="muted">Your creations will appear here. Try a prompt and hit Generate!</p>
                     </div>
@@ -358,7 +392,7 @@
                 <!-- Big Picture / Recent Generation View -->
                 <div class="gallery-big-view" id="galleryBigView" hidden>
                     <div class="gallery-big-empty" id="galleryBigEmpty">
-                        <div class="gallery-empty-art">🖼</div>
+                        <div class="gallery-empty-art" aria-hidden="true"><svg aria-hidden="true"><use href="#i-image" /></svg></div>
                         <p class="gallery-empty-title">No recent generation</p>
                         <p class="muted">Generate an image to view it here in full size.</p>
                     </div>
@@ -371,16 +405,16 @@
                         </div>
                         <div class="gallery-big-stage">
                             <img id="galleryBigImg" src="" alt="Recent Generation" />
-                            <div class="gallery-big-zoom-hint" title="Click to open full modal preview">🔍 Click to zoom</div>
+                            <div class="gallery-big-zoom-hint" title="Click to open full modal preview"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg> Click to zoom</div>
                         </div>
                         <div class="gallery-big-meta" id="galleryBigMeta">
                             <p class="gallery-big-prompt" id="galleryBigPrompt" title="Prompt"></p>
                             <div class="gallery-big-tags" id="galleryBigTags"></div>
                             <div class="gallery-big-actions">
-                                <button class="btn btn-sm btn-primary" id="btnBigSave">💾 Save Image</button>
-                                <button class="btn btn-sm btn-ghost" id="btnBigCopyPrompt" title="Copy prompt">📋 Prompt</button>
-                                <button class="btn btn-sm btn-ghost" id="btnBigUseSeed" title="Reuse seed">🎲 Seed</button>
-                                <button class="btn btn-sm btn-ghost" id="btnBigOpenPreview" title="Full size preview">🔍 Fullscreen</button>
+                                <button class="btn btn-sm btn-primary" id="btnBigSave"><svg class="icon" aria-hidden="true"><use href="#i-save" /></svg><span id="btnBigSaveLabel">Save Image</span></button>
+                                <button class="btn btn-sm btn-ghost" id="btnBigCopyPrompt" title="Copy prompt"><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span id="btnBigCopyPromptLabel">Prompt</span></button>
+                                <button class="btn btn-sm btn-ghost" id="btnBigUseSeed" title="Reuse seed"><svg class="icon" aria-hidden="true"><use href="#i-dice" /></svg> Seed</button>
+                                <button class="btn btn-sm btn-ghost" id="btnBigOpenPreview" title="Full size preview"><svg class="icon" aria-hidden="true"><use href="#i-search" /></svg> Fullscreen</button>
                             </div>
                         </div>
                     </div>
@@ -390,30 +424,30 @@
     </main>
 
     <!-- ============ Settings modal (tabbed) ============ -->
-    <div class="modal-overlay" id="settingsModal" hidden>
+    <div class="modal-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
         <div class="modal">
             <div class="modal-header">
-                <h2 class="card-title">⚙ Settings</h2>
+                <h2 class="card-title" id="settingsTitle"><svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg> Settings</h2>
                 <div class="modal-header-actions">
                     <button class="btn btn-primary btn-sm" id="btnSaveSettings">Save</button>
-                    <button class="btn btn-sm btn-ghost" id="btnSettingsClose">Close</button>
+                    <button class="btn btn-sm btn-ghost" id="btnSettingsClose" data-autofocus>Close</button>
                 </div>
             </div>
-            <div class="settings-tabs">
-                <button class="settings-tab active" data-tab="tab-server">Server</button>
-                <button class="settings-tab" data-tab="tab-backend">Backend</button>
-                <button class="settings-tab" data-tab="tab-performance">⚡ Performance</button>
-                <button class="settings-tab" data-tab="tab-models">Models</button>
-                <button class="settings-tab" data-tab="tab-runtime">Runtime &amp; GPU</button>
-                <button class="settings-tab" data-tab="tab-theme">Theme</button>
-                <button class="settings-tab" data-tab="tab-data">App Data</button>
+            <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+                <button class="settings-tab active" id="tabbtn-tab-server" role="tab" aria-selected="true" aria-controls="tab-server" data-tab="tab-server">Server</button>
+                <button class="settings-tab" id="tabbtn-tab-backend" role="tab" aria-selected="false" aria-controls="tab-backend" data-tab="tab-backend">Backend</button>
+                <button class="settings-tab" id="tabbtn-tab-performance" role="tab" aria-selected="false" aria-controls="tab-performance" data-tab="tab-performance"><svg class="icon" aria-hidden="true"><use href="#i-zap" /></svg> Performance</button>
+                <button class="settings-tab" id="tabbtn-tab-models" role="tab" aria-selected="false" aria-controls="tab-models" data-tab="tab-models">Models</button>
+                <button class="settings-tab" id="tabbtn-tab-runtime" role="tab" aria-selected="false" aria-controls="tab-runtime" data-tab="tab-runtime">Runtime &amp; GPU</button>
+                <button class="settings-tab" id="tabbtn-tab-theme" role="tab" aria-selected="false" aria-controls="tab-theme" data-tab="tab-theme">Theme</button>
+                <button class="settings-tab" id="tabbtn-tab-data" role="tab" aria-selected="false" aria-controls="tab-data" data-tab="tab-data">App Data</button>
             </div>
             <div class="modal-body">
 
-                <div class="settings-tab-panel" id="tab-server">
+                <div class="settings-tab-panel" id="tab-server" role="tabpanel" aria-labelledby="tabbtn-tab-server">
                     <section class="card">
                         <div class="field-row">
-                            <label>Server binary</label>
+                            <label for="serverBinary">Server binary</label>
                             <div class="inline-controls">
                                 <input type="text" id="serverBinary" placeholder="Not installed" readonly />
                                 <button class="btn btn-sm" id="btnBrowseServer" title="Point to an existing sd-server">Browse</button>
@@ -422,20 +456,20 @@
                         </div>
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Host</label>
+                                <label for="listenHost">Host</label>
                                 <input type="text" id="listenHost" value="127.0.0.1" />
                             </div>
                             <div class="field-row">
-                                <label>Port</label>
+                                <label for="listenPort">Port</label>
                                 <input type="number" id="listenPort" value="1234" min="1" max="65535" />
                             </div>
                         </div>
                         <div class="field-row">
-                            <label>Extra args</label>
+                            <label for="extraArgs">Extra args</label>
                             <input type="text" id="extraArgs" placeholder="--threads 8 --diffusion-fa --type f16" />
                         </div>
                         <div class="field-row">
-                            <label>Ref-image args</label>
+                            <label for="refImageArgs">Ref-image args</label>
                             <input type="text" id="refImageArgs" placeholder="preset=qwen_layered (optional; auto-detected from model)" />
                         </div>
                         <div class="field-row">
@@ -449,7 +483,7 @@
                     <section class="card" style="margin-top: 14px;">
                         <div class="card-subtitle">Output &amp; Auto-Save</div>
                         <div class="field-row">
-                            <label>Output folder <span class="hint">(where saved &amp; auto-saved images go)</span></label>
+                            <label for="outputDirInput">Output folder <span class="hint">(where saved &amp; auto-saved images go)</span></label>
                             <div class="inline-controls">
                                 <input type="text" id="outputDirInput" placeholder="Default (Sd Data/outputs)" readonly />
                                 <button class="btn btn-sm" id="btnOutputDirBrowse" title="Choose output folder">Browse</button>
@@ -467,7 +501,7 @@
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-backend" hidden>
+                <div class="settings-tab-panel" id="tab-backend" role="tabpanel" aria-labelledby="tabbtn-tab-backend" hidden>
                     <section class="card">
                         <div class="card-subtitle">Install or Link Backend</div>
                         <div class="backend-buttons">
@@ -481,7 +515,7 @@
                             <div id="assetList" class="asset-list"></div>
                         </div>
                         <div class="progress-wrap" id="progressWrap" hidden>
-                            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                            <div class="progress-bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="progressFill"></div></div>
                             <span class="progress-text" id="progressText"></span>
                         </div>
                     </section>
@@ -502,11 +536,11 @@
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-performance" hidden>
+                <div class="settings-tab-panel" id="tab-performance" role="tabpanel" aria-labelledby="tabbtn-tab-performance" hidden>
                     <section class="card">
                         <div class="card-subtitle">Performance &amp; Low-VRAM Optimizations (restart server to apply)</div>
                         <div class="field-row" style="margin-bottom: 12px;">
-                            <label>Quick Hardware Presets</label>
+                            <span class="field-label">Quick Hardware Presets</span>
                             <div class="inline-controls" style="flex-wrap: wrap;">
                                 <button type="button" class="btn btn-sm" id="btnPresetBalanced" title="Default balanced settings">Balanced</button>
                                 <button type="button" class="btn btn-sm" id="btnPresetLowVram" title="4–8 GB VRAM: Flash Attn + VAE Tiling + Offload to CPU + Text Encoder on CPU">Low VRAM (4–8 GB)</button>
@@ -517,7 +551,7 @@
                         
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Flash Attention <span class="hint">(--flash-attn)</span></label>
+                                <label for="perfFlashAttn">Flash Attention <span class="hint">(--flash-attn)</span></label>
                                 <select id="perfFlashAttn">
                                     <option value="auto">auto — backend default (recommended)</option>
                                     <option value="on">on — save ~600MB on FLUX, ~1400MB on SD2</option>
@@ -527,7 +561,7 @@
                             </div>
 
                             <div class="field-row">
-                                <label>Direct Convolution <span class="hint">(--conv-direct)</span></label>
+                                <label for="perfConvDirect">Direct Convolution <span class="hint">(--conv-direct)</span></label>
                                 <select id="perfConvDirect">
                                     <option value="auto">auto — benchmark-based selection</option>
                                     <option value="on">on — force direct convolution</option>
@@ -539,7 +573,7 @@
 
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Batched CFG <span class="hint">(--batched-cfg)</span></label>
+                                <label for="perfBatchedCfg">Batched CFG <span class="hint">(--batched-cfg)</span></label>
                                 <select id="perfBatchedCfg">
                                     <option value="true">on (default) — run cond/uncond in one forward</option>
                                     <option value="false">off — force separate forwards</option>
@@ -548,7 +582,7 @@
                             </div>
 
                             <div class="field-row">
-                                <label>Diffusion Cache Mode <span class="hint">(--cache-mode)</span></label>
+                                <label for="perfCacheMode">Diffusion Cache Mode <span class="hint">(--cache-mode)</span></label>
                                 <select id="perfCacheMode">
                                     <option value="disabled">disabled (default)</option>
                                     <option value="easycache">easycache — DiT models</option>
@@ -561,7 +595,7 @@
                                 <p class="field-note">Caches intermediate diffusion steps to accelerate repeated/similar generation.</p>
                             </div>
                             <div class="field-row">
-                                <label>Cache Options <span class="hint">(--cache-option)</span></label>
+                                <label for="perfCacheOption">Cache Options <span class="hint">(--cache-option)</span></label>
                                 <input type="text" id="perfCacheOption" placeholder="e.g. threshold=0.1,start=0.2,end=0.8" />
                                 <p class="field-note">Fine-tuning parameters for step caching (e.g. threshold, decay, reset, start, end).</p>
                             </div>
@@ -577,11 +611,11 @@
 
                         <div class="field-grid" id="perfVaeTilingDetails">
                             <div class="field-row">
-                                <label>Tile size <span class="hint">(--vae-tile-size image pixels)</span></label>
+                                <label for="perfVaeTileSize">Tile size <span class="hint">(--vae-tile-size image pixels)</span></label>
                                 <input type="number" id="perfVaeTileSize" value="256" min="64" max="2048" step="64" placeholder="256" />
                             </div>
                             <div class="field-row">
-                                <label>Tile overlap <span class="hint">(--vae-tile-overlap fraction)</span></label>
+                                <label for="perfVaeTileOverlap">Tile overlap <span class="hint">(--vae-tile-overlap fraction)</span></label>
                                 <input type="number" id="perfVaeTileOverlap" value="0.5" min="0" max="0.5" step="0.05" placeholder="0.5" />
                             </div>
                         </div>
@@ -603,7 +637,7 @@
 
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Params Backend <span class="hint">(--params-backend)</span></label>
+                                <label for="perfParamsBackend">Params Backend <span class="hint">(--params-backend)</span></label>
                                 <select id="perfParamsBackend">
                                     <option value="auto">auto — default placement</option>
                                     <option value="cpu">cpu — keep weights in RAM, stage to GPU</option>
@@ -613,7 +647,7 @@
                             </div>
 
                             <div class="field-row">
-                                <label>Max VRAM Budget <span class="hint">(--max-vram)</span></label>
+                                <label for="perfMaxVram">Max VRAM Budget <span class="hint">(--max-vram)</span></label>
                                 <input type="text" id="perfMaxVram" placeholder="-1 (reserve ~1GB) or e.g. 8" />
                                 <p class="field-note">Optional managed VRAM budget in GiB. Set to -1 to snapshot free VRAM and reserve 1GB headroom.</p>
                             </div>
@@ -621,7 +655,7 @@
 
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Graph Auto-Fit <span class="hint">(--auto-fit)</span></label>
+                                <label for="perfAutoFit">Graph Auto-Fit <span class="hint">(--auto-fit)</span></label>
                                 <select id="perfAutoFit">
                                     <option value="on">on (default) — auto multi-device / memory fitting</option>
                                     <option value="off">off — disable automatic graph partitioning</option>
@@ -630,7 +664,7 @@
                             </div>
 
                             <div class="field-row">
-                                <label>CPU Compute Threads <span class="hint">(-t, --threads)</span></label>
+                                <label for="perfThreads">CPU Compute Threads <span class="hint">(-t, --threads)</span></label>
                                 <input type="number" id="perfThreads" min="-1" max="128" placeholder="auto (-1)" />
                                 <p class="field-note">-1 or 0 uses all physical CPU cores automatically.</p>
                             </div>
@@ -711,7 +745,7 @@
 
                         <div class="field-grid">
                             <div class="field-row">
-                                <label>Weight Quantization / Precision <span class="hint">(--type)</span></label>
+                                <label for="perfWeightType">Weight Quantization / Precision <span class="hint">(--type)</span></label>
                                 <select id="perfWeightType">
                                     <option value="auto">auto — use model file's native type</option>
                                     <option value="f16">f16 — half precision</option>
@@ -727,7 +761,7 @@
                             </div>
 
                             <div class="field-row">
-                                <label>Custom Backend Assignment <span class="hint">(--backend)</span></label>
+                                <label for="perfCustomBackend">Custom Backend Assignment <span class="hint">(--backend)</span></label>
                                 <input type="text" id="perfCustomBackend" placeholder="e.g. clip=cpu,vae=cuda0,diffusion=vulkan0" />
                                 <p class="field-note">Optional explicit module-to-device mapping.</p>
                             </div>
@@ -735,10 +769,10 @@
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-models" hidden>
+                <div class="settings-tab-panel" id="tab-models" role="tabpanel" aria-labelledby="tabbtn-tab-models" hidden>
                     <section class="card">
                         <div class="field-row">
-                            <label>Model folder</label>
+                            <label for="modelDirInput">Model folder</label>
                             <div class="inline-controls">
                                 <input type="text" id="modelDirInput" placeholder="Choose a folder for your models" readonly />
                                 <button class="btn btn-sm" id="btnModelDirBrowse" title="Choose a model folder">Browse</button>
@@ -759,11 +793,11 @@
                             </div>
                         </div>
                         <div class="field-row">
-                            <label>LoRA folder <span class="hint">(--lora-model-dir)</span></label>
+                            <label for="loraDirInput">LoRA folder <span class="hint">(--lora-model-dir)</span></label>
                             <input type="text" id="loraDirInput" placeholder="loras/ subfolder is auto-detected" readonly />
                         </div>
                         <div class="field-row">
-                            <label>LoRA apply mode <span class="hint">(--lora-apply-mode) — speed vs compatibility</span></label>
+                            <label for="loraApplyMode">LoRA apply mode <span class="hint">(--lora-apply-mode) — speed vs compatibility</span></label>
                             <select id="loraApplyMode">
                                 <option value="auto">auto (recommended)</option>
                                 <option value="immediately">immediately — faster, uses more VRAM, may fail on quantized models</option>
@@ -774,7 +808,7 @@
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-runtime" hidden>
+                <div class="settings-tab-panel" id="tab-runtime" role="tabpanel" aria-labelledby="tabbtn-tab-runtime" hidden>
                     <section class="card">
                         <div class="field-row">
                             <label>Detect GPU, backend variant &amp; missing runtime files</label>
@@ -787,16 +821,16 @@
                             <p class="muted">Run a check to detect your GPU, which stable-diffusion.cpp build is linked, and whether any runtime files are missing.</p>
                         </div>
                         <div class="progress-wrap" id="runtimeProgressWrap" hidden>
-                            <div class="progress-bar"><div class="progress-fill" id="runtimeProgressFill"></div></div>
+                            <div class="progress-bar" role="progressbar" aria-label="Runtime check progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="runtimeProgressFill"></div></div>
                             <span class="progress-text" id="runtimeProgressText"></span>
                         </div>
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-theme" hidden>
+                <div class="settings-tab-panel" id="tab-theme" role="tabpanel" aria-labelledby="tabbtn-tab-theme" hidden>
                     <section class="card">
                         <div class="field-row">
-                            <label>Theme <span class="hint">(user-editable CSS)</span></label>
+                            <label for="themeSelect">Theme <span class="hint">(user-editable CSS)</span></label>
                             <div class="inline-controls">
                                 <select id="themeSelect"></select>
                                 <button class="btn btn-sm btn-ghost" id="btnThemeOpen" title="Open the themes folder in your file manager">Open folder</button>
@@ -807,10 +841,10 @@
                     </section>
                 </div>
 
-                <div class="settings-tab-panel" id="tab-data" hidden>
+                <div class="settings-tab-panel" id="tab-data" role="tabpanel" aria-labelledby="tabbtn-tab-data" hidden>
                     <section class="card">
                         <div class="field-row">
-                            <label>Self-contained data root <span class="hint">(settings, backends, styles, themes)</span></label>
+                            <label for="dataDirInput">Self-contained data root <span class="hint">(settings, backends, styles, themes)</span></label>
                             <div class="inline-controls">
                                 <input type="text" id="dataDirInput" placeholder="Default app data location" readonly />
                                 <button class="btn btn-sm btn-ghost" id="btnDataDirChange" title="Store all app data in a folder of your choice">Change…</button>
@@ -819,7 +853,7 @@
                             </div>
                         </div>
                         <div class="progress-wrap" id="dataMigrateWrap" hidden>
-                            <div class="progress-bar"><div class="progress-fill" id="dataMigrateFill"></div></div>
+                            <div class="progress-bar" role="progressbar" aria-label="App data migration progress" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" id="dataMigrateFill"></div></div>
                             <span class="progress-text" id="dataMigrateText"></span>
                         </div>
                         <p class="field-note">Everything the app stores — settings.json, downloaded/imported backends, styles.json, editable themes, and the default model folder — lives in this one folder. Changing it copies your existing data over and restarts the app.</p>
@@ -831,25 +865,25 @@
     </div>
 
     <!-- ============ Model Manager modal ============ -->
-    <div class="modal-overlay" id="modelManagerModal" hidden>
+    <div class="modal-overlay" id="modelManagerModal" role="dialog" aria-modal="true" aria-labelledby="managerTitle" hidden>
         <div class="modal modal-large">
             <div class="modal-header">
-                <h2 class="card-title">◈ Model Manager <span class="hint" style="font-weight:400">— add or delete any file (moves to Recycle Bin)</span></h2>
-                <button class="btn btn-sm btn-ghost" id="btnManagerClose">Close</button>
+                <h2 class="card-title" id="managerTitle">Model Manager <span class="hint" style="font-weight:400">— add or delete any file (moves to Recycle Bin)</span></h2>
+                <button class="btn btn-sm btn-ghost" id="btnManagerClose" data-autofocus>Close</button>
             </div>
-            <div class="settings-tabs" id="managerTabs">
-                <button class="settings-tab active" data-tab="mgr-models">Diffusion</button>
-                <button class="settings-tab" data-tab="mgr-loras">LoRA</button>
-                <button class="settings-tab" data-tab="mgr-vae">VAE</button>
-                <button class="settings-tab" data-tab="mgr-textEncoders">Text Encoder</button>
-                <button class="settings-tab" data-tab="mgr-visionEncoders">Vision</button>
+            <div class="settings-tabs" id="managerTabs" role="tablist" aria-label="Model categories">
+                <button class="settings-tab active" id="tabbtn-mgr-models" role="tab" aria-selected="true" aria-controls="mgr-models" data-tab="mgr-models">Diffusion</button>
+                <button class="settings-tab" id="tabbtn-mgr-loras" role="tab" aria-selected="false" aria-controls="mgr-loras" data-tab="mgr-loras">LoRA</button>
+                <button class="settings-tab" id="tabbtn-mgr-vae" role="tab" aria-selected="false" aria-controls="mgr-vae" data-tab="mgr-vae">VAE</button>
+                <button class="settings-tab" id="tabbtn-mgr-textEncoders" role="tab" aria-selected="false" aria-controls="mgr-textEncoders" data-tab="mgr-textEncoders">Text Encoder</button>
+                <button class="settings-tab" id="tabbtn-mgr-visionEncoders" role="tab" aria-selected="false" aria-controls="mgr-visionEncoders" data-tab="mgr-visionEncoders">Vision</button>
             </div>
             <div class="modal-body" id="managerBody">
-                <div class="settings-tab-panel" id="mgr-models"></div>
-                <div class="settings-tab-panel" id="mgr-loras" hidden></div>
-                <div class="settings-tab-panel" id="mgr-vae" hidden></div>
-                <div class="settings-tab-panel" id="mgr-textEncoders" hidden></div>
-                <div class="settings-tab-panel" id="mgr-visionEncoders" hidden></div>
+                <div class="settings-tab-panel" id="mgr-models" role="tabpanel" aria-labelledby="tabbtn-mgr-models"></div>
+                <div class="settings-tab-panel" id="mgr-loras" role="tabpanel" aria-labelledby="tabbtn-mgr-loras" hidden></div>
+                <div class="settings-tab-panel" id="mgr-vae" role="tabpanel" aria-labelledby="tabbtn-mgr-vae" hidden></div>
+                <div class="settings-tab-panel" id="mgr-textEncoders" role="tabpanel" aria-labelledby="tabbtn-mgr-textEncoders" hidden></div>
+                <div class="settings-tab-panel" id="mgr-visionEncoders" role="tabpanel" aria-labelledby="tabbtn-mgr-visionEncoders" hidden></div>
             </div>
         </div>
     </div>
