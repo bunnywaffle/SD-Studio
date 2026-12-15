@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const https = require('https');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
+const backendProfile = require('./backendProfile');
 const AdmZip = require('adm-zip');
 const models = require('./models');
 
@@ -82,6 +83,40 @@ function extractZip(zipPath, destDir) {
     const zip = new AdmZip(zipPath);
     zip.extractAllTo(destDir, true);
     return destDir;
+}
+
+// Downloaded backend bundles often lose the executable bit on shared
+// libraries (and sometimes on sd-server itself), which breaks loading
+// on Linux/macOS. Restore +x on the server and bundled libraries.
+function makePortableExecutable(dir) {
+    if (process.platform === 'win32') return;
+    const walk = (current, depth) => {
+        if (depth > 2) return;
+        let entries;
+        try {
+            entries = fs.readdirSync(current, { withFileTypes: true });
+        } catch {
+            return;
+        }
+        for (const e of entries) {
+            if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+            const full = path.join(current, e.name);
+            if (e.isDirectory()) {
+                walk(full, depth + 1);
+            } else if ((e.isFile() || e.isSymbolicLink())
+                && (/^sd-(server|cli)/.test(e.name) || /\.so(\.\d+)*$/.test(e.name) || /\.dylib$/.test(e.name))) {
+                try { fs.chmodSync(full, 0o755); } catch {}
+            }
+        }
+    };
+    walk(dir, 0);
+}
+
+function removeQuarantine(dir) {
+    if (process.platform !== 'darwin') return;
+    try {
+        execFile('xattr', ['-dr', 'com.apple.quarantine', dir], () => {});
+    } catch {}
 }
 
 /**
@@ -191,11 +226,8 @@ class BackendManager {
             }
             this.settings.set('backendDir', destDir);
             this.serverPath = check.serverPath;
-            if (process.platform !== 'win32') {
-                try {
-                    fs.chmodSync(check.serverPath, 0o755);
-                } catch {}
-            }
+            makePortableExecutable(destDir);
+            removeQuarantine(destDir);
             this.log('info', `Backend installed: ${check.serverPath}`);
             this.emit({ type: 'state', ...this.getState() });
             return check.serverPath;
@@ -224,11 +256,8 @@ class BackendManager {
         this.settings.set('backendDir', destDir);
         this.settings.set('lastBackendZip', zipPath);
         this.serverPath = check.serverPath;
-        if (process.platform !== 'win32') {
-            try {
-                fs.chmodSync(check.serverPath, 0o755);
-            } catch {}
-        }
+        makePortableExecutable(destDir);
+        removeQuarantine(destDir);
         this.log('info', `Backend imported: ${check.serverPath}`);
         this.emit({ type: 'state', ...this.getState() });
         return check.serverPath;
@@ -730,9 +759,19 @@ class BackendManager {
             let settled = false;
             let lastErrorMsg = '';
 
+            // Prepend the backend folder to the platform library search
+            // path (PATH / LD_LIBRARY_PATH / DYLD_LIBRARY_PATH) so bundled
+            // libraries resolve even for linked/external backend folders
+            // whose binaries were not built with a usable rpath.
+            const plat = backendProfile.platformInfo();
+            const serverEnv = { ...process.env };
+            const libDir = path.dirname(serverPath);
+            serverEnv[plat.libPathEnv] = serverEnv[plat.libPathEnv]
+                ? libDir + path.delimiter + serverEnv[plat.libPathEnv]
+                : libDir;
             const proc = spawn(serverPath, args, {
-                cwd: path.dirname(serverPath),
-                env: { ...process.env },
+                cwd: libDir,
+                env: serverEnv,
                 stdio: ['ignore', 'pipe', 'pipe'],
                 windowsHide: true,
             });
@@ -848,4 +887,4 @@ class BackendManager {
     }
 }
 
-module.exports = { BackendManager, findServerExecutable, extractZip, downloadFile, validateBackendDir };
+module.exports = { BackendManager, findServerExecutable, extractZip, downloadFile, validateBackendDir, makePortableExecutable };

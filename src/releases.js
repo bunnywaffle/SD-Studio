@@ -2,6 +2,7 @@
 
 const https = require('https');
 const { URL } = require('url');
+const backendProfile = require('./backendProfile');
 
 const REPO = 'leejet/stable-diffusion.cpp';
 const API_BASE = `https://api.github.com/repos/${REPO}`;
@@ -124,24 +125,47 @@ function classifyAsset(name) {
 }
 
 /**
- * Return the preferred asset names for the current platform, ordered by preference.
+ * Rank release assets for this system: exact OS/arch first, then by
+ * GPU-vendor preference, with a small bonus for the variant already in
+ * use (updating in place). The top exact match is flagged `recommended`.
+ * Non-matching assets keep their relative order at the end.
  */
-function preferredAssets(assets, os = null, arch = null) {
-    const currentOs = os || process.platform === 'win32' ? 'win' : process.platform === 'darwin' ? 'mac' : 'linux';
-    const currentArch = arch || (process.arch === 'arm64' ? 'arm64' : 'x64');
-
-    const matching = assets
-        .map((a) => ({ asset: a, cls: classifyAsset(a.name) }))
-        .filter((x) => x.cls && x.cls.os === currentOs && x.cls.arch === currentArch);
-
-    // Prefer cpu, then vulkan, then cuda, etc.
-    const order = { cpu: 0, metal: 1, vulkan: 2, cuda: 3, opencl: 4, rocm: 5, sycl: 6 };
-    matching.sort((a, b) => {
-        const oa = order[a.cls.variant] ?? 99;
-        const ob = order[b.cls.variant] ?? 99;
-        return oa - ob;
+function rankAssetsForSystem(assets, sys = {}) {
+    const plat = backendProfile.platformInfo();
+    const os = sys.os || plat.osShort;
+    const arch = sys.arch || plat.arch;
+    const order = backendProfile.preferredVariantOrder(sys.gpuVendor || '', os);
+    const currentVariant = sys.variant || '';
+    const ranked = (assets || []).map((asset) => {
+        const cls = classifyAsset(asset.name);
+        const exact = !!(cls && cls.os === os && cls.arch === arch);
+        let score = 100;
+        if (exact) {
+            const idx = order.indexOf(cls.variant);
+            score = idx >= 0 ? idx : 50;
+            if (currentVariant && cls.variant === currentVariant && currentVariant !== 'cpu' && currentVariant !== 'none') {
+                score -= 0.5;
+            }
+        }
+        return { asset: { ...asset, recommended: false }, score, exact };
     });
-    return matching.map((x) => x.asset);
+    ranked.sort((a, b) => a.score - b.score);
+    if (ranked.length && ranked[0].exact) ranked[0].asset.recommended = true;
+    return ranked.map((r) => r.asset);
+}
+
+/**
+ * Return the preferred assets for the current platform, ordered by preference.
+ */
+function preferredAssets(assets, os = null, arch = null, gpuVendor = '', variant = '') {
+    const plat = backendProfile.platformInfo();
+    const currentOs = os || plat.osShort;
+    const currentArch = arch || plat.arch;
+    return rankAssetsForSystem(assets, { os: currentOs, arch: currentArch, gpuVendor, variant })
+        .filter((a) => {
+            const cls = classifyAsset(a.name);
+            return cls && cls.os === currentOs && cls.arch === currentArch;
+        });
 }
 
 module.exports = {
@@ -149,4 +173,5 @@ module.exports = {
     getReleases,
     classifyAsset,
     preferredAssets,
+    rankAssetsForSystem,
 };

@@ -141,6 +141,7 @@ const el = {
 
     // Performance & VAE Tiling
     perfFlashAttn: document.getElementById('perfFlashAttn'),
+    perfVariantHint: document.getElementById('perfVariantHint'),
     perfConvDirect: document.getElementById('perfConvDirect'),
     perfBatchedCfg: document.getElementById('perfBatchedCfg'),
     perfCacheMode: document.getElementById('perfCacheMode'),
@@ -2034,12 +2035,10 @@ async function showLatestReleases() {
     el.downloadLabel.textContent = `Latest: ${rel.tag} (${new Date(rel.publishedAt).toLocaleDateString()}) — pick an asset for your platform`;
     el.assetList.innerHTML = '';
 
-    // Prefer assets for current platform
-    const sorted = [...rel.assets].sort((a, b) => {
-        const aCur = /win|darwin|macos|linux/.test(a.name.toLowerCase());
-        const bCur = /win|darwin|macos|linux/.test(b.name.toLowerCase());
-        return (bCur ? 1 : 0) - (aCur ? 1 : 0);
-    });
+    // Assets arrive ranked for this system from the main process
+    // (OS/arch + detected GPU + current backend variant); keep that
+    // order, only lifting the recommended asset to the top.
+    const sorted = [...rel.assets].sort((a, b) => (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0));
 
     for (const asset of sorted.slice(0, 12)) {
         const item = document.createElement('div');
@@ -2056,6 +2055,12 @@ async function showLatestReleases() {
         btn.textContent = 'Install';
         btn.addEventListener('click', () => downloadAsset(asset, rel.tag));
         item.appendChild(name);
+        if (asset.recommended) {
+            const chip = document.createElement('span');
+            chip.className = 'runtime-chip gpu';
+            chip.textContent = 'Recommended';
+            item.appendChild(chip);
+        }
         item.appendChild(size);
         item.appendChild(btn);
         el.assetList.appendChild(item);
@@ -2848,6 +2853,12 @@ function renderRuntimeInfo(info) {
 
     const variantClass = info.variant.variant === 'none' ? 'error' : 'variant';
     html += `<div class="runtime-line"><span class="runtime-label">Backend build</span> ${runtimeChip(variantClass, info.variant.label)}</div>`;
+
+    if (el.perfVariantHint) {
+        const hints = (info.variant && info.variant.hints) || [];
+        el.perfVariantHint.hidden = !hints.length;
+        if (hints.length) el.perfVariantHint.textContent = `${info.variant.label}: ${hints.join(' ')}`;
+    }
 
     const devices = info.devices || [];
     if (devices.length) {

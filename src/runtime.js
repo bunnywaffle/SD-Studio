@@ -19,6 +19,7 @@ const path = require('path');
 const os = require('os');
 const { execFileSync, spawn } = require('child_process');
 const { downloadFile, extractZip, findServerExecutable } = require('./backend');
+const backendProfile = require('./backendProfile');
 const AdmZip = require('adm-zip');
 const releases = require('./releases');
 
@@ -219,28 +220,24 @@ function inferVariant(backendDir) {
     } catch {
         return { variant: 'none', label: 'No backend installed' };
     }
-    const has = (patterns) => files.some((f) => patterns.some((p) => p.test(f)));
-
-    if (has([/ggml-cuda\.(dll|so|dylib)$/i])) {
+    const labels = {
+        vulkan: 'Vulkan build',
+        rocm: 'ROCm build',
+        metal: 'Metal build (macOS)',
+        sycl: 'SYCL build',
+        opencl: 'OpenCL build',
+    };
+    const fromFiles = backendProfile.detectVariantFromFiles(files);
+    if (fromFiles === 'cuda') {
         const major = detectCudaMajor(backendDir, files);
         return { variant: 'cuda', label: `CUDA build${major ? ` (CUDA ${major})` : ''}` };
     }
-    if (has([/ggml-vulkan\.(dll|so|dylib)$/i])) {
-        return { variant: 'vulkan', label: 'Vulkan build' };
-    }
-    if (has([/ggml-rocm\.(dll|so|dylib)$/i, /ggml-hip/i, /libhipblas/i])) {
-        return { variant: 'rocm', label: 'ROCm build' };
-    }
-    if (has([/ggml-metal\.(dll|so|dylib)$/i, /ggml-metal\.metal$/i])) {
-        return { variant: 'metal', label: 'Metal build (macOS)' };
-    }
+    if (fromFiles && labels[fromFiles]) return { variant: fromFiles, label: labels[fromFiles] };
     // Fall back to the folder name (e.g. a Vulkan backend whose
     // libggml-vulkan.so itself is the missing file).
-    const hay = String(backendDir).toLowerCase();
-    if (hay.includes('vulkan')) return { variant: 'vulkan', label: 'Vulkan build' };
-    if (hay.includes('cuda')) return { variant: 'cuda', label: 'CUDA build' };
-    if (hay.includes('rocm') || hay.includes('hip')) return { variant: 'rocm', label: 'ROCm build' };
-    if (hay.includes('metal')) return { variant: 'metal', label: 'Metal build (macOS)' };
+    const fromPath = backendProfile.detectVariantFromPath(backendDir);
+    if (fromPath === 'cuda') return { variant: 'cuda', label: 'CUDA build' };
+    if (fromPath && labels[fromPath]) return { variant: fromPath, label: labels[fromPath] };
     return { variant: 'cpu', label: 'CPU-only build' };
 }
 
@@ -912,6 +909,7 @@ async function getRuntimeInfo(backendDir) {
         serverPath = exes[0] || null;
     }
     const variant = inferVariant(backendDir || '');
+    variant.hints = backendProfile.performanceHints(variant.variant);
     const devices = serverPath ? await listDevices(serverPath) : [];
     const deps = checkDependencies(backendDir || '');
     const gpus = detectGpu();

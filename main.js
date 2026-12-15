@@ -637,6 +637,11 @@ ipcMain.handle('backend:listReleaseAssets', async (e, { page } = {}) => {
 ipcMain.handle('backend:latestRelease', async () => {
     try {
         const rel = await releases.getLatestRelease();
+        const gpu = (runtime.detectGpu() || []).find((g) => !g.virtual);
+        rel.assets = releases.rankAssetsForSystem(rel.assets, {
+            gpuVendor: gpu ? gpu.vendor : '',
+            variant: runtime.inferVariant(settings.get('backendDir') || '').variant,
+        });
         return { ok: true, release: rel };
     } catch (err) {
         return { ok: false, error: err.message };
